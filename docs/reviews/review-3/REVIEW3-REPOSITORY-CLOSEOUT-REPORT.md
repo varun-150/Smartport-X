@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-29  
 **Repository:** `D:\D Storage\Smartport-X`  
-**Branch:** `main` at `55d9b0f0f5f30568e3a0db0d700c0cbb81fc6ad5` (pushed)
+**Branch:** `main`; integration commit `55d9b0f0f5f30568e3a0db0d700c0cbb81fc6ad5` pushed to `origin/main`
 **Baseline HEAD before integration commit:** `234e189985fd859bce14a0feadecfa6682139064`
 **GitHub default branch:** `master` at `ca1ec5beaa2d7177b3c5cb94b22e9686ccd56a4b`  
 **Remote:** `https://github.com/varun-150/Smartport-X`  
@@ -44,7 +44,7 @@ The original audit's criterion 3 was `PASS` for its historical evidence window. 
 |---|---|
 | Working directory | `D:\D Storage\Smartport-X` |
 | Branch | `main` |
-| Final HEAD / `origin/main` | `55d9b0f0f5f30568e3a0db0d700c0cbb81fc6ad5` |
+| Integration commit pushed to `origin/main` | `55d9b0f0f5f30568e3a0db0d700c0cbb81fc6ad5` |
 | Baseline HEAD before integration commit | `234e189985fd859bce14a0feadecfa6682139064` |
 | Origin | `https://github.com/varun-150/Smartport-X` |
 | GitHub default branch | `master` |

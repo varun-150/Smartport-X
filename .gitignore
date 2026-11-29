@@ -2,14 +2,18 @@
 target/
 *.class
 *.jar
-!.mvn/wrapper/maven-wrapper.jar
 *.log
 
 # Node / dashboard
 node_modules/
 dist/
+build/
 coverage/
 .vite/
+.nyc_output/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
 # IDE
 .idea/
@@ -19,28 +23,43 @@ coverage/
 .classpath
 .project
 .factorypath
+*.swp
+*.swo
 
 # OS
-Thumbs.db
 .DS_Store
+Thumbs.db
 
-# Secrets & local env — NEVER commit real credentials
+# Local environment and secrets
 .env
-*.env.local
-application-local.yml
+.env.*
+!.env.example
 *.pem
 *.jks
 *.p12
-!keystore/dev/placeholder.txt
+*.keystore
+secrets/
+application-local.yml
 
-# Test/run artifacts
-hs_err_pid*
-replay_pid*
-*.hprof# Playwright debug/test artifacts
+# Test / browser artifacts
 test-results/
 playwright-report/
-verify.tmp.mjs
-pw-debug.mjs
+.nyc_output/
+coverage/
+hs_err_pid*
+replay_pid*
+*.hprof
 
-# Runtime pid files
-scripts/*.pid
+# Runtime / temporary files
+*.pid
+*.tmp
+*.temp
+.tmp/
+*.local
+
+# Local Compose overrides
+docker-compose.override.yml
+
+# Backups
+backups/
+*.backup

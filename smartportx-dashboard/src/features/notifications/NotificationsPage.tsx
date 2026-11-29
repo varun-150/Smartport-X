@@ -19,6 +19,31 @@ import { Button, Field, Input, Select } from '../../ui/controls'
 import { DegradedBanner, EmptyState, ErrorPanel, Kicker, Spinner } from '../../ui/primitives'
 import { Badge, SeverityCell } from '../status'
 
+export function normalizeNotificationPayload(raw: unknown): NotificationPayload | null {
+  if (!raw || typeof raw !== 'object') return null
+  const value = raw as Record<string, unknown>
+  const id = typeof value.notificationId === 'string' ? value.notificationId : typeof value.id === 'string' ? value.id : null
+  const createdAt = typeof value.timestamp === 'string' ? value.timestamp : typeof value.createdAt === 'string' ? value.createdAt : null
+  const category = typeof value.category === 'string' ? value.category as NotificationCategory : null
+  const severity = typeof value.severity === 'string' ? value.severity as NotificationPayload['severity'] : null
+  const title = typeof value.title === 'string' ? value.title : null
+  const message = typeof value.message === 'string' ? value.message : null
+  if (!id || !createdAt || !category || !severity || !title || !message) return null
+  return {
+    id,
+    userId: typeof value.userId === 'string' ? value.userId : '',
+    title,
+    message,
+    category,
+    severity,
+    read: value.read === true,
+    createdAt,
+    actionUrl: typeof value.actionUrl === 'string' ? value.actionUrl : null,
+    topic: typeof value.topic === 'string' ? value.topic : null,
+    data: value.data && typeof value.data === 'object' ? value.data as Record<string, unknown> : null,
+  }
+}
+
 const CATEGORY_LABEL: Record<NotificationCategory, string> = {
   YARD_UPDATE: 'Yard updates',
   GATE_EVENT: 'Gate events',
@@ -209,8 +234,9 @@ function LiveFeed({ status }: { status: ReturnType<typeof useRealtime>['status']
 
   useEffect(() => {
     if (status !== 'CONNECTED') return
-    const unsubscribe = subscribe('/topic/notifications', (raw) => {
-      append(raw as NotificationPayload)
+    const unsubscribe = subscribe('/topic/alerts', (raw) => {
+      const normalized = normalizeNotificationPayload(raw)
+      if (normalized) append(normalized)
     })
     return unsubscribe
   }, [status, subscribe, append])
@@ -222,7 +248,7 @@ function LiveFeed({ status }: { status: ReturnType<typeof useRealtime>['status']
   return (
     <div className="panel">
       <div className="panel-header">
-        <h2 className="panel-title">Live feed</h2>
+        <h2 className="panel-title">Live alerts</h2>
         <span className="mono" style={{ fontSize: 12, color: 'var(--color-ink-3)' }}>
           {sorted.length} / {MAX_FEED}
         </span>
@@ -234,7 +260,7 @@ function LiveFeed({ status }: { status: ReturnType<typeof useRealtime>['status']
           hint="Notifications appear once the realtime connection is established."
         />
       ) : sorted.length === 0 ? (
-        <EmptyState title="No notifications yet." hint="Events will stream in as yard, gate, and vessel services publish them." />
+        <EmptyState title="No alerts yet." hint="Warning and critical alerts appear here as services publish them." />
       ) : (
         <ol className="vstack" style={{ margin: 0, paddingLeft: 0, listStyle: 'none' }}>
           {sorted.map((item) => (
@@ -252,6 +278,11 @@ function LiveFeed({ status }: { status: ReturnType<typeof useRealtime>['status']
               </div>
               <p style={{ fontWeight: 600, margin: '8px 0 0' }}>{item.title}</p>
               <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--color-ink-2)' }}>{item.message}</p>
+              {item.actionUrl ? (
+                <p style={{ margin: '6px 0 0', fontSize: 12 }}>
+                  <a href={item.actionUrl} target="_blank" rel="noreferrer">Open action</a>
+                </p>
+              ) : null}
               <p style={{ margin: '6px 0 0', fontSize: 11, color: 'var(--color-ink-3)' }}>
                 {item.userId === user?.id ? 'me' : `for ${item.userId}`}
                 {item.read ? ' · read' : ' · unread'}

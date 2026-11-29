@@ -55,7 +55,7 @@ public class TestimonialDataSeeder implements ApplicationRunner {
         }
         List<Testimonial> testimonials = new ArrayList<>();
         add(testimonials, "Marina Costa", "Operations Director, Port of Rotterdam",
-                "HarborFlow cut our yard dwell time by over 30% in the first quarter. " +
+                "SmartPortX cut our yard dwell time by over 30% in the first quarter. " +
                         "Gate appointments and real-time container visibility let us plan with confidence.",
                 5);
         add(testimonials, "James Whitfield", "Terminal Manager, Port of Singapore",

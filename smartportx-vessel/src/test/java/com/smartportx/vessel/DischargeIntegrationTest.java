@@ -55,7 +55,7 @@ class DischargeIntegrationTest extends BaseVesselIntegrationTest {
         stubContainerFound("MSKU1000002", "ON_VESSEL");
 
         JsonNode plan = callJson(doPost("/api/v1/vessels/" + vesselId + "/discharge-plans",
-                createPlanBody(), VesselTestTokens.vesselPlanner()));
+                createPlanBody(), VesselTestTokens.terminalOp()));
 
         assertThat(plan.get("id").asText()).startsWith("dp-");
         assertThat(plan.get("totalContainers").asInt()).isEqualTo(2);
@@ -78,7 +78,7 @@ class DischargeIntegrationTest extends BaseVesselIntegrationTest {
         stubContainerFound("MSKU1000001", "ON_VESSEL");
         stubContainerFound("MSKU1000002", "ON_VESSEL");
         JsonNode plan = callJson(doPost("/api/v1/vessels/" + vesselId + "/discharge-plans",
-                createPlanBody(), VesselTestTokens.vesselPlanner()));
+                createPlanBody(), VesselTestTokens.terminalOp()));
         String planId = plan.get("id").asText();
 
         doPatch("/api/v1/discharge-plans/" + planId + "/progress",
@@ -121,7 +121,7 @@ class DischargeIntegrationTest extends BaseVesselIntegrationTest {
         stubContainerFound("MSKU1000001", "ON_VESSEL");
         stubContainerFound("MSKU1000002", "ON_VESSEL");
         JsonNode plan = callJson(doPost("/api/v1/vessels/" + vesselId + "/discharge-plans",
-                createPlanBody(), VesselTestTokens.vesselPlanner()));
+                createPlanBody(), VesselTestTokens.terminalOp()));
         String planId = plan.get("id").asText();
 
         dischargeTransitStack(planId, "MSKU1000002", null);
@@ -135,7 +135,7 @@ class DischargeIntegrationTest extends BaseVesselIntegrationTest {
         stubContainerFound("MSKU1000001", "ON_VESSEL");
         stubContainerFound("MSKU1000002", "ON_VESSEL");
         JsonNode plan = callJson(doPost("/api/v1/vessels/" + vesselId + "/discharge-plans",
-                createPlanBody(), VesselTestTokens.vesselPlanner()));
+                createPlanBody(), VesselTestTokens.terminalOp()));
         String planId = plan.get("id").asText();
 
         for (String cn : new String[]{"MSKU1000001", "MSKU1000002"}) {
@@ -154,7 +154,7 @@ class DischargeIntegrationTest extends BaseVesselIntegrationTest {
         stubContainerFound("MSKU1000001", "ON_VESSEL");
         stubContainerFound("MSKU1000002", "ON_VESSEL");
         JsonNode plan = callJson(doPost("/api/v1/vessels/" + vesselId + "/discharge-plans",
-                createPlanBody(), VesselTestTokens.vesselPlanner()));
+                createPlanBody(), VesselTestTokens.terminalOp()));
         String planId = plan.get("id").asText();
 
         // PLANNED -> STACKED is not a legal single-step transition
@@ -174,7 +174,7 @@ class DischargeIntegrationTest extends BaseVesselIntegrationTest {
         stubContainerFound("MSKU1000001", "ON_VESSEL");
         stubContainerFound("MSKU1000002", "ON_VESSEL");
         JsonNode plan = callJson(doPost("/api/v1/vessels/" + vesselId + "/discharge-plans",
-                createPlanBody(), VesselTestTokens.vesselPlanner()));
+                createPlanBody(), VesselTestTokens.terminalOp()));
         String planId = plan.get("id").asText();
 
         doPatch("/api/v1/discharge-plans/" + planId + "/progress",

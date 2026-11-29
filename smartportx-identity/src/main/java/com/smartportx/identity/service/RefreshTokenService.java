@@ -29,18 +29,16 @@ public class RefreshTokenService {
         this.audit = audit;
     }
 
-    @Transactional
+    // Security events must commit: rolling back on CredentialsException would undo the
+    // family revocation that replay detection performs.
+    @Transactional(noRollbackFor = CredentialsException.class)
     public RefreshResult rotate(String rawRefreshToken) {
         String hash = TokenHasher.sha256(rawRefreshToken.trim());
         RefreshTokenEntity stored = tokens.findByTokenHash(hash)
                 .orElseThrow(() -> new CredentialsException("Invalid refresh token"));
 
         if (stored.isReused()) {
-            tokens.revokeByFamily(stored.getFamilyId());
-            User user = stored.getUser();
-            accountSecurity.registerLoginFailure(user);
-            audit.log("REFRESH_REUSE", user.getUsername(), null, "FAILED",
-                    "reuse of rotated refresh token revoked family " + stored.getFamilyId());
+            revokeFamilyOnReuse(stored);
             throw new CredentialsException("Refresh token reuse detected; session family revoked");
         }
 
@@ -49,14 +47,36 @@ public class RefreshTokenService {
             throw new CredentialsException("Refresh token expired");
         }
 
-        stored.markUsed(Instant.now());
-        tokens.save(stored);
+        // Atomic compare-and-set: concurrent refreshes of the same token cannot both
+        // claim it, so replay detection is reliable even under simultaneous requests.
+        if (tokens.claimIfUnused(stored.getId(), Instant.now()) == 0) {
+            revokeFamilyOnReuse(stored);
+            throw new CredentialsException("Refresh token reuse detected; session family revoked");
+        }
+
         User user = stored.getUser();
+        // Progressive lockout can auto-disable an account without going through
+        // UserService.disable(), so refresh must re-check account state before issuing.
+        if (!user.isEnabled() || user.isLocked(Instant.now())) {
+            tokens.revokeByFamily(stored.getFamilyId());
+            audit.log("REFRESH_ACCOUNT_INACTIVE", user.getUsername(), null, "FAILED",
+                    "account disabled or locked; refresh family revoked");
+            throw new CredentialsException("Account is disabled or locked");
+        }
+
         JwtTokenService.TokenAndExpiry next = jwt.refreshToken(user, stored.getFamilyId());
         tokens.save(RefreshTokenEntity.issue(user, stored.getFamilyId(), TokenHasher.sha256(next.token()), next.expiresAt()));
         String access = jwt.accessToken(user);
         audit.log("REFRESH", user.getUsername(), null, "SUCCESS", "token rotated within family " + stored.getFamilyId());
         return new RefreshResult(access, next.token(), jwt.accessTokenTtlSeconds(), user);
+    }
+
+    private void revokeFamilyOnReuse(RefreshTokenEntity stored) {
+        tokens.revokeByFamily(stored.getFamilyId());
+        User user = stored.getUser();
+        accountSecurity.registerLoginFailure(user);
+        audit.log("REFRESH_REUSE", user.getUsername(), null, "FAILED",
+                "reuse of rotated refresh token revoked family " + stored.getFamilyId());
     }
 
     @Transactional

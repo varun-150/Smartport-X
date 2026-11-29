@@ -103,6 +103,25 @@ services:
     networks:
       - smartportx-network
 
+  rabbitmq-topology:
+    image: rabbitmq:3-management
+    container_name: smartportx-rabbitmq-topology
+    <<: *infra-hardening
+    restart: "no"
+    volumes:
+      - ./scripts/rabbit-topology.sh:/opt/rabbitmq/rabbit-topology.sh:ro
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 15672
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:?RABBITMQ_USERNAME must be set in .env}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD must be set in .env}
+    entrypoint: ["/bin/bash", "-c", "sleep 5 && /opt/rabbitmq/rabbit-topology.sh"]
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - smartportx-network
+
   eureka:
     build:
       context: .
@@ -183,8 +202,9 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?POSTGRES_DB must be set in .env}?currentSchema=smartportx_identity
       SERVICE_SCHEMA: smartportx_identity
       # DemoDataSeeder binds smartportx.security.seed-demo-users. SEED_DEMO_USERS
-      # is kept as the operator-facing switch used in .env / .env.example.
-      SMARTPORTX_SECURITY_SEED_DEMO_USERS: ${SEED_DEMO_USERS:-true}
+      # is the operator-facing switch; it defaults to false so predictable demo
+      # accounts are never created unless explicitly requested.
+      SMARTPORTX_SECURITY_SEED_DEMO_USERS: ${SEED_DEMO_USERS:-false}
       SMARTPORTX_TRUSTED_PROXY_NETWORKS: ${SMARTPORTX_TRUSTED_PROXY_NETWORKS:-172.16.0.0/12}
       SMARTPORTX_MONITORING_ALLOWED_NETWORKS: ${SMARTPORTX_MONITORING_ALLOWED_NETWORKS:-127.0.0.1/32,::1/128,172.16.0.0/12}
       DATABASE_USERNAME: ${DATABASE_USERNAME:?DATABASE_USERNAME must be set in .env}
@@ -193,8 +213,6 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka:8761/eureka
     depends_on:
       postgres:
-        condition: service_healthy
-      rabbitmq:
         condition: service_healthy
       eureka:
         condition: service_healthy
@@ -239,6 +257,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rabbitmq-topology:
+        condition: service_completed_successfully
       eureka:
         condition: service_healthy
       container:
@@ -288,6 +308,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rabbitmq-topology:
+        condition: service_completed_successfully
       eureka:
         condition: service_healthy
       container:
@@ -337,6 +359,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rabbitmq-topology:
+        condition: service_completed_successfully
       eureka:
         condition: service_healthy
     healthcheck:
@@ -383,6 +407,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rabbitmq-topology:
+        condition: service_completed_successfully
       eureka:
         condition: service_healthy
       container:
@@ -432,6 +458,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rabbitmq-topology:
+        condition: service_completed_successfully
       eureka:
         condition: service_healthy
     healthcheck:
@@ -480,6 +508,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      rabbitmq-topology:
+        condition: service_completed_successfully
       eureka:
         condition: service_healthy
     healthcheck:

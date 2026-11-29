@@ -33,7 +33,7 @@ public class CustomsController {
     }
 
     @PostMapping("/status")
-    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP') or hasAuthority('integration:write')")
+    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP') or hasAuthority('integration.write')")
     public ResponseEntity<IntegrationDtos.CustomsStatusResponse> submit(
             @Valid @RequestBody IntegrationDtos.CustomsSubmitRequest request) {
         CustomsStatus status = customs.submit(
@@ -48,7 +48,7 @@ public class CustomsController {
     }
 
     @PostMapping("/status/{containerNumber}/review")
-    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP') or hasAuthority('integration:write')")
+    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP') or hasAuthority('integration.write')")
     public IntegrationDtos.CustomsStatusResponse review(@PathVariable String containerNumber,
                                                         @Valid @RequestBody IntegrationDtos.CustomsReviewRequest request) {
         CustomsStatus status = customs.review(containerNumber, parseDecision(request.decision()), request.reason());
@@ -56,7 +56,7 @@ public class CustomsController {
     }
 
     @PostMapping("/status/{containerNumber}/release")
-    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP') or hasAuthority('integration:write')")
+    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP') or hasAuthority('integration.write')")
     public IntegrationDtos.CustomsStatusResponse release(@PathVariable String containerNumber) {
         return toResponse(customs.release(containerNumber));
     }

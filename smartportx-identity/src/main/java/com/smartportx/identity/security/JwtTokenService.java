@@ -1,5 +1,6 @@
 package com.smartportx.identity.security;
 
+import com.smartportx.common.security.AccessTokenValidators;
 import com.smartportx.identity.config.SecurityProperties;
 import com.smartportx.identity.domain.User;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -26,10 +27,13 @@ public class JwtTokenService {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(properties.jwt().issuer())
+                .audience(java.util.List.of(AccessTokenValidators.ACCESS_TOKEN_AUDIENCE))
                 .subject(user.getId().toString())
                 .issuedAt(now)
+                .notBefore(now)
                 .expiresAt(now.plus(properties.jwt().accessTokenTtl()))
                 .id(UUID.randomUUID().toString())
+                .claim("type", AccessTokenValidators.ACCESS_TOKEN_TYPE)
                 .claim("roles", java.util.List.of(user.getRole().name()))
                 .claim("permissions", RolePermissions.of(user.getRole()))
                 .claim("username", user.getUsername())
@@ -45,6 +49,7 @@ public class JwtTokenService {
                 .issuer(properties.jwt().issuer())
                 .subject(user.getId().toString())
                 .issuedAt(now)
+                .notBefore(now)
                 .expiresAt(expiry)
                 .id(UUID.randomUUID().toString())
                 .claim("type", "refresh")

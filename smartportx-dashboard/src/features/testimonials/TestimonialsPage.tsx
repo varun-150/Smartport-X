@@ -146,6 +146,7 @@ export function TestimonialsPage() {
   const [editorOpen, setEditorOpen] = useState(false)
   const [editing, setEditing] = useState<Testimonial | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   const { data, error, loading, reload } = useAsync(() => testimonialApi.list(), [reloadToken])
 
@@ -157,11 +158,12 @@ export function TestimonialsPage() {
 
   async function remove(testimonial: Testimonial) {
     if (!window.confirm(`Delete the testimonial from ${testimonial.name}? This cannot be undone.`)) return
+    setActionError(null)
     try {
       await testimonialApi.remove(testimonial.id)
       setReloadToken((n) => n + 1)
-    } catch {
-      setReloadToken((n) => n + 1)
+    } catch (err) {
+      setActionError(getErrorMessage(err))
     }
   }
 
@@ -237,6 +239,7 @@ export function TestimonialsPage() {
         ) : null}
       </div>
 
+      {actionError ? <div className="field-error" role="alert" style={{ marginBottom: 12 }}>{actionError}</div> : null}
       {loading ? (
         <Spinner label="Loading testimonials" />
       ) : error ? (

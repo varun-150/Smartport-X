@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMART PORTICS — Remediation &amp; Verification Final Report</title>
+<style>
+:root{
+  --bg:#0d1117;--panel:#151b23;--panel2:#1c2430;--line:#2b3644;--text:#e6edf3;
+  --muted:#9aa7b4;--green:#3fb950;--amber:#d29922;--red:#f85149;--blue:#58a6ff;
+  --purple:#bc8cff;--cyan:#39c5cf;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{display:grid;grid-template-columns:286px 1fr;min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:18px 14px}
+aside h1{font-size:15px;margin:0 0 4px;letter-spacing:.4px}
+aside .sub{font-size:11px;color:var(--muted);margin-bottom:14px}
+#search{width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--line);background:#0d1117;color:var(--text);outline:none}
+#search:focus{border-color:var(--blue)}
+nav{margin-top:12px;display:flex;flex-direction:column;gap:2px}
+nav a{padding:6px 8px;border-radius:6px;color:var(--muted);font-size:12.5px;display:flex;gap:8px;align-items:center}
+nav a:hover{background:var(--panel2);color:var(--text);text-decoration:none}
+nav a .n{font-variant-numeric:tabular-nums;color:var(--muted);min-width:22px}
+main{padding:28px 34px 80px;max-width:1200px}
+header.hero{border:1px solid var(--line);border-radius:14px;padding:24px;background:linear-gradient(135deg,#151b23,#101720);margin-bottom:22px}
+header.hero h2{margin:0 0 6px;font-size:27px}
+.meta{color:var(--muted);font-size:12.5px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.badge{font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted)}
+.badge.g{color:var(--green);border-color:#1f6f38}.badge.a{color:var(--amber);border-color:#805a12}.badge.r{color:var(--red);border-color:#8c2d29}.badge.b{color:var(--blue);border-color:#1f4f80}.badge.p{color:var(--purple);border-color:#603a80}
+section{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:20px;margin:0 0 18px;scroll-margin-top:20px}
+section h3{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:9px}
+section h3 .num{color:var(--blue);font-variant-numeric:tabular-nums;font-size:13px}
+section p{margin:8px 0;color:#cbd5e0}
+h4{margin:16px 0 7px;font-size:13.5px;color:var(--cyan);text-transform:uppercase;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;background:var(--panel2)}
+tr:hover td{background:#18212c}
+code{background:#0d1117;border:1px solid var(--line);padding:1px 5px;border-radius:4px;font-size:11.5px;color:#a5d6ff;word-break:break-word}
+.pill{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:999px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.p-ok{background:#12351f;color:var(--green);border:1px solid #1f6f38}
+.p-warn{background:#3a2d0d;color:var(--amber);border:1px solid #805a12}
+.p-bad{background:#3b1718;color:var(--red);border:1px solid #8c2d29}
+.p-info{background:#10263c;color:var(--blue);border:1px solid #1f4f80}
+.p-block{background:#2b2233;color:var(--purple);border:1px solid #603a80}
+.p-fix{background:#0d3336;color:var(--cyan);border:1px solid #1c6066}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:13px}
+.card .k{font-size:22px;font-weight:700;display:block;margin-bottom:2px}
+.card .l{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+.bar{height:8px;border-radius:6px;background:#0d1117;overflow:hidden;border:1px solid var(--line)}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.note{border-left:3px solid var(--blue);background:#102030;padding:9px 12px;border-radius:0 7px 7px 0;margin:10px 0;color:#c9dcf0;font-size:12.5px}
+.note.warn{border-color:var(--amber);background:#2a220d;color:#f0dfae}
+.note.bad{border-color:var(--red);background:#2b1415;color:#f3c3c1}
+.note.ok{border-color:var(--green);background:#10291a;color:#c6ecd2}
+.ev{font-size:11px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.small{font-size:11.5px;color:var(--muted)}
+ul{margin:6px 0 6px 18px;padding:0}li{margin:4px 0}
+.hide{display:none!important}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:5px 11px;font-size:11.5px;cursor:pointer}
+.chip.on{background:#17324d;color:var(--blue);border-color:var(--blue)}
+footer{color:var(--muted);font-size:11.5px;text-align:center;padding:18px;border-top:1px solid var(--line)}
+@media print{
+  body{background:#fff;color:#111}.wrap{display:block}aside{display:none}main{padding:0;max-width:none}
+  section{break-inside:avoid;border-color:#ccc;background:#fff}header.hero{background:#fff;border-color:#ccc}
+  th{background:#f2f4f7;color:#333}td,th{border-color:#ddd}code{background:#f4f6f8;color:#222;border-color:#ddd}
+  .card,.note,table{background:#fff}.note{color:#222}.badge{border-color:#999;color:#222}
+}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}aside{position:relative;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:18px}.g4,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.g4,.g3,.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<aside>
+  <h1>SMART PORTICS</h1>
+  <div class="sub">Remediation &amp; Verification Final Report · 23 Nov 2026</div>
+  <input id="search" placeholder="Search report…" aria-label="Search report">
+  <nav id="nav">
+    <a href="#s1"><span class="n">01</span>Executive Summary</a>
+    <a href="#s2"><span class="n">02</span>Baseline Preserved</a>
+    <a href="#s3"><span class="n">03</span>Scope &amp; Method</a>
+    <a href="#s4"><span class="n">04</span>20-Phase Status Matrix</a>
+    <a href="#s5"><span class="n">05</span>Issues, Root Causes &amp; Fixes</a>
+    <a href="#s6"><span class="n">06</span>Observability Repair</a>
+    <a href="#s7"><span class="n">07</span>Grafana / Jaeger</a>
+    <a href="#s8"><span class="n">08</span>Secrets &amp; Configuration</a>
+    <a href="#s9"><span class="n">09</span>WebSocket / STOMP</a>
+    <a href="#s10"><span class="n">10</span>Docker &amp; Compose Hardening</a>
+    <a href="#s11"><span class="n">11</span>Auth, XFF &amp; Gateway Config</a>
+    <a href="#s12"><span class="n">12</span>Backend SCA</a>
+    <a href="#s13"><span class="n">13</span>CI/CD</a>
+    <a href="#s14"><span class="n">14</span>Frontend, Lint &amp; E2E</a>
+    <a href="#s15"><span class="n">15</span>Runtime &amp; Domain Evidence</a>
+    <a href="#s16"><span class="n">16</span>Files Modified / Added</a>
+    <a href="#s17"><span class="n">17</span>Dependencies Installed</a>
+    <a href="#s18"><span class="n">18</span>Security Improvements</a>
+    <a href="#s19"><span class="n">19</span>Remaining &amp; Blocked</a>
+    <a href="#s20"><span class="n">20</span>Health Score &amp; Verdict</a>
+    <a href="#s21"><span class="n">21</span>Reproduction Commands</a>
+  </nav>
+</aside>
+<main>
+
+<header class="hero">
+  <h2>SMART PORTICS — Remediation &amp; Verification Final Report</h2>
+  <div class="meta">Baseline: <code>SMART_PORTICS_COMPLETE_SYSTEM_AUDIT.html</code> (83/100 provisional) · Remediation date: 23 Nov 2026 · Scope: existing <code>smartportx-*</code> codebase, no rebuild or re-architecture</div>
+  <div class="badges">
+    <span class="badge b">BASELINE 83/100</span>
+    <span class="badge g">REMEDIATED 90/100</span>
+    <span class="badge a">CONDITIONALLY PRODUCTION-READY</span>
+    <span class="badge p">DOCKER / RABBITMQ / SCA BLOCKED</span>
+    <span class="badge">NO SECRET VALUES DISCLOSED</span>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="s1" data-keywords="executive summary verdict score remediation overview">
+<h3><span class="num">01</span>Executive Summary</h3>
+<div class="grid g4">
+  <div class="card"><span class="k" style="color:var(--green)">90/100</span><span class="l">Verified health score</span><p class="small">Up from the 83/100 provisional baseline; +7 from verified repairs only.</p></div>
+  <div class="card"><span class="k" style="color:var(--green)">363</span><span class="l">Backend tests passing</span><p class="small">0 failures, 0 errors, full reactor <code>BUILD SUCCESS</code>.</p></div>
+  <div class="card"><span class="k" style="color:var(--green)">9/9</span><span class="l">Services healthy + scrapeable</span><p class="small">Health 200 and Prometheus 200 with JVM/HTTP metrics on every service.</p></div>
+  <div class="card"><span class="k" style="color:var(--purple)">3</span><span class="l">Blocked operations</span><p class="small">Docker/Compose, RabbitMQ runtime, backend SCA execution.</p></div>
+</div>
+<p><strong>Outcome.</strong> Every audited weakness that could be repaired and verified in this environment was repaired and verified. The four highest-impact findings — broken Prometheus scrape compatibility, permissive WebSocket origins, containers running as root, and the untrusted <code>X-Forwarded-For</code> path — were addressed with code/config changes and targeted tests. Two further findings were partially closed (development defaults; CI secret handling) and three remain blocked by environment constraints rather than by code defects.</p>
+<p><span class="pill p-info">VERIFIED</span> No application code was written before the original audit; this engagement only modified the existing codebase in place. No module was deleted, no database was reset, no credential was exposed, authentication was never disabled, and no <code>npm audit fix --force</code> or incompatible upgrade was used.</p>
+<div class="note ok"><strong>Verdict:</strong> Conditionally production-ready — materially hardened, but full production approval remains gated on the blocked runtime verification listed in §19. The score is <em>not</em> 100/100 because those gates are genuinely open.</div>
+</section>
+
+<!-- 2 -->
+<section id="s2" data-keywords="baseline original audit preserved hash integrity">
+<h3><span class="num">02</span>Baseline Preserved &amp; Integrity Check</h3>
+<p>The original audit report was used as the exclusive baseline and was deliberately left untouched. Its integrity was rechecked at the end of remediation.</p>
+<table><thead><tr><th>Property</th><th>Value</th><th>Interpretation</th></tr></thead><tbody>
+<tr><td>File</td><td><code>SMART_PORTICS_COMPLETE_SYSTEM_AUDIT.html</code></td><td><span class="pill p-ok">INTACT</span></td></tr>
+<tr><td>Size</td><td>60,972 bytes</td><td>Matches baseline record</td></tr>
+<tr><td>SHA-256</td><td><code>BAAAFE53E1A017475AF87464AB6E79A176EC1023AF02984B1F4EB9E8CDCC0C34</code></td><td>Byte-identical; not overwritten</td></tr>
+<tr><td>Sections</td><td>28</td><td>All original sections present</td></tr>
+<tr><td>New final report</td><td><code>SMART_PORTICS_REMEDIATION_FINAL_REPORT.html</code></td><td>Separate deliverable created</td></tr>
+</tbody></table>
+<p class="small">All remediation changes were made in place against the physically present <code>smartportx-*</code> repository. A complete backup of 7,540 files was taken before the first change at <code>C:\Users\akuri\AppData\Local\Temp\opencode\smartportx-remediation\backup</code>.</p>
+</section>
+
+<!-- 3 -->
+<section id="s3" data-keywords="scope method information classification evidence rules">
+<h3><span class="num">03</span>Scope, Method &amp; Evidence Rules</h3>
+<h4>Method</h4>
+<ol>
+  <li><strong>Revalidate first.</strong> Every baseline finding was rechecked against current source before any edit; no finding was accepted on trust.</li>
+  <li><strong>Fix minimally.</strong> Repairs preserved the existing architecture, module boundaries, API contracts and working tests.</li>
+  <li><strong>Verify by execution.</strong> Each repair has an executed command, a test result, a runtime probe, or a parsed-config result recorded below.</li>
+  <li><strong>Re-run everything.</strong> A clean full build, full test suite, native stack restart and end-to-end probes closed the engagement.</li>
+</ol>
+<h4>Information classification applied throughout</h4>
+<table><thead><tr><th>Class</th><th>Meaning</th><th>Use in this report</th></tr></thead><tbody>
+<tr><td><span class="pill p-ok">FACT</span></td><td>Directly observed in this engagement or the assignment baseline</td><td>Command outputs, test counts, HTTP status codes</td></tr>
+<tr><td><span class="pill p-info">SOURCE-DERIVED</span></td><td>From a verified primary artifact</td><td>Spring Cloud Gateway 4.3.5 <code>GatewayProperties</code> prefix metadata</td></tr>
+<tr><td><span class="pill p-warn">INFERENCE</span></td><td>Logical conclusion, reasoning stated</td><td>Likely production impact of retaining local defaults</td></tr>
+<tr><td><span class="pill p-fix">DESIGN PROPOSAL</span></td><td>Our proposed solution</td><td>Production environment validator, CI gating, dashboard panels</td></tr>
+</tbody></table>
+<div class="note warn">No "unique" or stronger differentiation claim is made. No assumption is presented as fact. No credential value — real or example — is reproduced in this report; only variable names are shown.</div>
+</section>
+
+<!-- 4 -->
+<section id="s4" data-keywords="20 phases status matrix fixed verified blocked not applicable">
+<h3><span class="num">04</span>20-Phase Status Matrix</h3>
+<p>Statuses use exactly the six permitted values: <span class="pill p-ok">FIXED AND VERIFIED</span> <span class="pill p-fix">FIXED BUT NOT VERIFIED</span> <span class="pill p-warn">PARTIALLY FIXED</span> <span class="pill p-bad">NOT FIXED</span> <span class="pill p-block">BLOCKED</span> <span class="pill p-info">NOT APPLICABLE</span>.</p>
+<table><thead><tr><th>#</th><th>Phase</th><th>Status</th><th>Decisive evidence</th></tr></thead><tbody>
+<tr><td>1</td><td>Understand / revalidate baseline</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td><td>28 audit sections rechecked against source; 7,540-file backup created before edits.</td></tr>
+<tr><td>2</td><td>Observability exposure + network allowlist</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td><td><code>MonitoringNetworkAccessTest</code> 5/5, <code>ClientAddressResolverTest</code> 5/5; 9/9 live Prometheus 200.</td></tr>
+<tr><td>3</td><td>Grafana / Jaeger provisioning</td><td><span class="pill p-fix">FIXED BUT NOT VERIFIED</span></td><td>Dashboard JSON parses (6 panels); datasource UID stable; OTLP env on 9 services; Docker runtime unavailable.</td></tr>
+<tr><td>4</td><td>Secrets &amp; configuration</td><td><span class="pill p-warn">PARTIALLY FIXED</span></td><td>Production validator PASS/FAIL/SKIP cases executed; CI secret injection added; local dev defaults intentionally retained behind guards.</td></tr>
+<tr><td>5</td><td>WebSocket / STOMP origins</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td><td><code>StompWebSocketIntegrationTest</code> 10/10 incl. allowed and disallowed origin cases.</td></tr>
+<tr><td>6</td><td>Docker hardening</td><td><span class="pill p-fix">FIXED BUT NOT VERIFIED</span></td><td>11 Dockerfiles contain non-root <code>USER</code>; Compose parsed with 15/15 hardened services; image builds blocked.</td></tr>
+<tr><td>7</td><td>JWT / auth &amp; XFF trust</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td><td>Trusted-proxy resolver tests pass; gateway protected route returned 401 without a token.</td></tr>
+<tr><td>8</td><td>Eureka discovery</td><td><span class="pill p-info">NOT APPLICABLE</span></td><td>No defect found; re-verified 8 registered applications and health 200.</td></tr>
+<tr><td>9</td><td>Database &amp; migrations</td><td><span class="pill p-info">NOT APPLICABLE</span></td><td>No defect found; re-verified 7 schemas, 31 domain tables, 18 FKs, 137 bcrypt hashes.</td></tr>
+<tr><td>10</td><td>Backend SCA execution</td><td><span class="pill p-block">BLOCKED</span></td><td>Plugin configured and resolved, but NVD API rejected unauthenticated access (no key available).</td></tr>
+<tr><td>11</td><td>Gateway config migration</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td><td>Routes moved under <code>spring.cloud.gateway.server.webflux</code>; 19 gateway tests pass; live JWKS route 200.</td></tr>
+<tr><td>12</td><td>OpenAPI / API contracts</td><td><span class="pill p-info">NOT APPLICABLE</span></td><td>No audit finding; contract conformance suites pass within the 363 backend tests.</td></tr>
+<tr><td>13</td><td>CI/CD</td><td><span class="pill p-fix">FIXED BUT NOT VERIFIED</span></td><td>Workflow YAML parses (3 top-level keys); secrets referenced; not executed on GitHub here.</td></tr>
+<tr><td>14</td><td>Missing tools</td><td><span class="pill p-block">BLOCKED</span></td><td>Docker/WSL and JMeter absent; user elected not to install.</td></tr>
+<tr><td>15</td><td>RabbitMQ runtime transport</td><td><span class="pill p-block">BLOCKED</span></td><td>No native broker; Compose blocked. Native launch used explicit in-memory event flags.</td></tr>
+<tr><td>16</td><td>Frontend</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td><td>64/64 Vitest tests; production build; <code>npm audit --omit=dev</code> 0 vulnerabilities.</td></tr>
+<tr><td>17</td><td>Lint wrapper</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td><td><code>npm run lint</code> → 0 warnings, 0 errors across 52 files.</td></tr>
+<tr><td>18</td><td>Integration</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td><td>Full reactor 363/0; Edge E2E 2/2.</td></tr>
+<tr><td>19</td><td>Final regression</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td><td><code>mvn clean package -DskipTests</code> BUILD SUCCESS; 9/9 probes after restart.</td></tr>
+<tr><td>20</td><td>Final report</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td><td>This document, stored separately from the baseline.</td></tr>
+</tbody></table>
+</section>
+
+<!-- 5 -->
+<section id="s5" data-keywords="issues root causes fixes findings remediation detail">
+<h3><span class="num">05</span>Issues, Root Causes &amp; Fixes</h3>
+<table><thead><tr><th>Baseline finding</th><th>Root cause</th><th>Fix implemented</th><th>Status</th></tr></thead><tbody>
+<tr><td>Prometheus scrape config incompatible (High, §21)</td><td>Only <code>health,info,metrics</code> were exposed and actuator required authentication, so the configured <code>/actuator/prometheus</code> scrapes would all return 401.</td><td>Added <code>MonitoringNetworkAccess</code> + <code>ClientAddressResolver</code>, exposed <code>prometheus</code> on an internal-network allowlist, applied rules across 8 servlet services and Eureka, and rewrote Prometheus scrape configs.</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td>Wildcard STOMP/SockJS origin (Medium, §17)</td><td><code>setAllowedOriginPatterns("*")</code> allowed any web origin to open the WebSocket handshake.</td><td>Replaced with <code>smartportx.websocket.allowed-origins</code> allowlist; retained STOMP JWT CONNECT and per-topic SUBSCRIBE authorization.</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td>Hardcoded demo accounts enabled by Compose (Medium, §17)</td><td>Seeders had no environment guard and Compose defaulted both seed flags to true.</td><td>Added explicit <code>prod</code>-profile guards to <code>DemoDataSeeder</code> and <code>TestimonialDataSeeder</code> plus dedicated guard tests.</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td>Client-controlled X-Forwarded-For trusted (security hardening)</td><td>The auth controller read a raw client header to record login IP, allowing spoofing.</td><td>Routing now goes through <code>ClientAddressResolver</code>; the header is honoured only when the TCP peer is inside <code>SMARTPORTX_TRUSTED_PROXY_NETWORKS</code> (default private range).</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td>Containers run as root (Medium, §23)</td><td>No <code>USER</code> directive in any of the 11 Dockerfiles.</td><td>Added dedicated non-root user/group, <code>USER</code>, <code>--chown</code> on copied artifacts, and nginx cache ownership for the SPA.</td><td><span class="pill p-fix">FIXED BUT NOT VERIFIED</span></td></tr>
+<tr><td>Development defaults in Compose, CI and example env (Medium, §17 / §24)</td><td>Local credentials were used as Compose fallback values and CI environment literals.</td><td>CI now references repository secrets with throwaway PR fallbacks; <code>.env.example</code> marks every default DEV-ONLY and documents the guard; added a production validator that fails on known defaults. Local defaults remain for a working out-of-the-box demo.</td><td><span class="pill p-warn">PARTIALLY FIXED</span></td></tr>
+<tr><td>Deprecated gateway config keys (Low, §17)</td><td>Routes were declared under <code>spring.cloud.gateway.routes</code>, deprecated in Spring Cloud Gateway 4.3.0.</td><td>Migrated to <code>spring.cloud.gateway.server.webflux.routes</code> (verified against <code>GatewayProperties.PREFIX</code> in gateway-server 4.3.5).</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td>No backend SCA in CI (§19 / §24)</td><td>No dependency-check plugin or job existed.</td><td>Added opt-in <code>sca</code> Maven profile with <code>dependency-check-maven:13.0.0</code>, CVSS 7 gate, HTML/JSON reports, and a gated CI job that uses <code>NVD_API_KEY</code> as a secret.</td><td><span class="pill p-block">BLOCKED</span></td></tr>
+<tr><td>Grafana/Jaeger unverified, no dashboard (§21)</td><td>Datasource existed but no dashboard JSON was mounted; only the gateway had an OTLP endpoint.</td><td>Added a 6-panel provisioned dashboard with a stable datasource UID, mounted the dashboard directory, and set OTLP endpoints on all 9 app services.</td><td><span class="pill p-fix">FIXED BUT NOT VERIFIED</span></td></tr>
+<tr><td><code>npm run lint</code> wrapper failure / noisy scan (§9)</td><td>Bare <code>oxlint</code> scanned <code>node_modules</code> (5,242 findings) after the wrapper started resolving.</td><td>Scoped the script to <code>oxlint src e2e</code>.</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+</tbody></table>
+</section>
+
+<!-- 6 -->
+<section id="s6" data-keywords="observability prometheus actuator metrics network allowlist">
+<h3><span class="num">06</span>Observability Repair — Evidence</h3>
+<p><span class="pill p-ok">FIXED AND VERIFIED</span> The baseline's High finding was that every configured Prometheus scrape would have failed with 401. The repair introduced an internal-network allowlist rather than weakening authentication:</p>
+<ul>
+  <li><code>sm.x.monitoring.allowed-networks</code> defaults to loopback plus the Docker private range and is overridable via <code>SMARTPORTX_MONITORING_ALLOWED_NETWORKS</code>.</li>
+  <li><code>/actuator/prometheus</code> exposure is limited to that allowlist; all other actuator endpoints keep their existing security.</li>
+  <li><code>ClientAddressResolver</code> resolves the effective peer from <code>SMARTPORTX_TRUSTED_PROXY_NETWORKS</code> so a spoofed forwarding chain cannot unlock the scrape endpoint.</li>
+  <li><code>prometheus.yml</code> and <code>prometheus.native.yml</code> now target the verified endpoint.</li>
+</ul>
+<table><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>MonitoringNetworkAccessTest</code></td><td><span class="pill p-ok">5/5 PASS</span></td></tr>
+<tr><td><code>ClientAddressResolverTest</code></td><td><span class="pill p-ok">5/5 PASS</span></td></tr>
+<tr><td>Live <code>/actuator/prometheus</code> on all 9 services</td><td><span class="pill p-ok">9/9 HTTP 200</span></td></tr>
+<tr><td><code>jvm_memory_used_bytes</code> and <code>http_server_requests_seconds</code> present</td><td><span class="pill p-ok">9/9 PRESENT</span></td></tr>
+</tbody></table>
+<p class="ev">Evidence: C:\Users\akuri\AppData\Local\Temp\opencode\smartportx-remediation\final-runtime-probe.out</p>
+</section>
+
+<!-- 7 -->
+<section id="s7" data-keywords="grafana jaeger dashboard otlp tracing provisioning">
+<h3><span class="num">07</span>Grafana &amp; Jaeger</h3>
+<p><span class="pill p-fix">FIXED BUT NOT VERIFIED</span> Configuration is complete and statically validated; container execution is blocked (§19).</p>
+<table><thead><tr><th>Item</th><th>Change</th><th>Verification</th></tr></thead><tbody>
+<tr><td>Datasource</td><td>Stable UID <code>smartportx-prometheus</code>, proxy access at <code>http://prometheus:9090</code>, non-editable.</td><td><span class="pill p-ok">YAML parsed</span></td></tr>
+<tr><td>Dashboard</td><td>New <code>smartportx-overview.json</code>: services up, request rate, p95 latency, JVM heap, 5xx rate, scrape health.</td><td><span class="pill p-ok">JSON parsed, 6 panels</span></td></tr>
+<tr><td>Mount</td><td>Compose mounts <code>config/grafana/dashboards</code> read-only alongside provisioning.</td><td><span class="pill p-ok">Parsed in Compose</span></td></tr>
+<tr><td>Tracing</td><td><code>OTEL_EXPORTER_OTLP_ENDPOINT</code> added to all 9 app service environments.</td><td><span class="pill p-ok">9 endpoints counted</span></td></tr>
+<tr><td>Collector span arrival</td><td>Requires Jaeger container.</td><td><span class="pill p-block">BLOCKED</span></td></tr>
+</tbody></table>
+<p class="small">OpenTelemetry SDK activity was already visible in test logs in the baseline; this engagement verified configuration wiring only, not span delivery.</p>
+</section>
+
+<!-- 8 -->
+<section id="s8" data-keywords="secrets env example gitignore production validator ci secrets">
+<h3><span class="num">08</span>Secrets &amp; Configuration</h3>
+<p><span class="pill p-warn">PARTIALLY FIXED</span> The remaining local defaults are deliberate demo conveniences, now surrounded by fail-fast guardrails.</p>
+<h4>Delivered guardrails</h4>
+<ul>
+  <li><code>scripts/validate-production-env.ps1</code> — deployment-time validator that activates only for the <code>prod</code> profile, checks known development defaults, minimum JWT length, seeding flags and trusted-proxy CIDRs, and prints <strong>variable names only</strong>.</li>
+  <li>Existing application-level fail-fast under <code>prod</code> for a missing/incomplete JWT keystore and for enabled demo seeders was confirmed in source and covered by tests.</li>
+  <li><code>.env.example</code> now marks each credential as a development default, documents all new trust-boundary and observability variables, and points operators to the validator.</li>
+  <li><code>.gitignore</code> newline defect (<code>*.hprof# Playwright…</code>) corrected.</li>
+  <li>CI database credential moved to a repository secret reference with a throwaway fallback for fork PRs.</li>
+</ul>
+<h4>Validator execution evidence</h4>
+<table><thead><tr><th>Case</th><th>Observed output</th><th>Status</th></tr></thead><tbody>
+<tr><td>Non-prod profile</td><td><code>PROD_ENV_VALIDATION=SKIPPED</code></td><td><span class="pill p-ok">PASS</span></td></tr>
+<tr><td>Prod + all development defaults</td><td><code>PROD_ENV_VALIDATION=FAILED</code> with 8 named findings, exit 1</td><td><span class="pill p-ok">PASS</span></td></tr>
+<tr><td>Prod + strong values</td><td><code>PROD_ENV_VALIDATION=PASSED</code></td><td><span class="pill p-ok">PASS</span></td></tr>
+<tr><td>Secret-value leakage</td><td>Sentinel value absent from all output; only variable names printed</td><td><span class="pill p-ok">NO LEAK</span></td></tr>
+</tbody></table>
+<div class="note warn"><strong>Why not fully fixed:</strong> Compose still carries local fallback values so the documented one-command demo keeps working. Removing them outright would break local startup without a secret manager, which was outside the authorised scope. The residual risk is mitigated by the validator plus application fail-fast; it is not eliminated for an operator who ignores both.</div>
+</section>
+
+<!-- 9 -->
+<section id="s9" data-keywords="websocket stomp sockjs origin allowed origins jwt subscribe">
+<h3><span class="num">09</span>WebSocket / STOMP</h3>
+<p><span class="pill p-ok">FIXED AND VERIFIED</span> <code>WebSocketConfig</code> no longer calls <code>setAllowedOriginPatterns("*")</code>. Origins come from <code>smartportx.websocket.allowed-origins</code>, so production must name the dashboard origin explicitly.</p>
+<ul>
+  <li><code>connectWithAllowedOrigin_succeeds</code> — handshake succeeds for a configured origin.</li>
+  <li><code>connectWithDisallowedOrigin_rejected</code> — handshake is rejected for an unconfigured origin.</li>
+  <li>JWT CONNECT authentication and per-topic SUBSCRIBE authorization remain enforced (17 topic-authorization tests also pass).</li>
+</ul>
+<p class="small">The <code>No more fallback transports…</code> line in test output is produced by the intentional disallowed-origin test and does not indicate a suite failure; <code>StompWebSocketIntegrationTest</code> reports 10/10 with 0 failures and 0 errors.</p>
+</section>
+
+<!-- 10 -->
+<section id="s10" data-keywords="docker dockerfile compose non-root cap_drop no-new-privileges resource limits loopback">
+<h3><span class="num">10</span>Docker &amp; Compose Hardening</h3>
+<p><span class="pill p-fix">FIXED BUT NOT VERIFIED</span> Static hardening is complete; image builds and container startup remain blocked.</p>
+<table><thead><tr><th>Control</th><th>Applied to</th><th>Static verification</th></tr></thead><tbody>
+<tr><td>Non-root <code>USER</code> + owned artifacts</td><td>11 Dockerfiles (root builder, 9 services, dashboard)</td><td><span class="pill p-ok">11/11 contain <code>USER</code></span></td></tr>
+<tr><td><code>no-new-privileges:true</code></td><td>All 15 Compose services via anchors</td><td><span class="pill p-ok">15/15</span></td></tr>
+<tr><td><code>cap_drop: ALL</code></td><td>10 application/dashboard services</td><td><span class="pill p-ok">10/10</span></td></tr>
+<tr><td>CPU/memory limits + restart policy</td><td>All 15 services</td><td><span class="pill p-ok">15/15</span></td></tr>
+<tr><td>Loopback binding for admin/infra ports</td><td>Postgres, RabbitMQ AMQP/management, Prometheus, Grafana, Jaeger</td><td><span class="pill p-ok">8 mappings rewritten</span></td></tr>
+<tr><td>Image build / container runtime</td><td>Docker daemon</td><td><span class="pill p-block">BLOCKED</span></td></tr>
+</tbody></table>
+<p class="small">The anchor patch was initially applied with a naive text match that hit nested <code>depends_on</code> keys. It was detected by a SnakeYAML structural check, reverted from backup, and reapplied with regex-anchored service matching; the final parse reports 15/15 services hardened with valid YAML.</p>
+</section>
+
+<!-- 11 -->
+<section id="s11" data-keywords="jwt auth xff gateway config migration deprecated routes">
+<h3><span class="num">11</span>Auth, XFF Trust &amp; Gateway Configuration</h3>
+<p><span class="pill p-ok">FIXED AND VERIFIED</span></p>
+<ul>
+  <li><strong>XFF:</strong> <code>AuthController.clientIp()</code> now delegates to <code>ClientAddressResolver</code>. A client-supplied <code>X-Forwarded-For</code> is only trusted when the TCP peer is inside the configured proxy CIDR; 5/5 resolver tests and 5/5 network-access tests pass.</li>
+  <li><strong>Gateway keys:</strong> all routes moved from <code>spring.cloud.gateway.routes</code> to <code>spring.cloud.gateway.server.webflux.routes</code>. This replacement was confirmed from the shipped <code>GatewayProperties.PREFIX</code> in <code>spring-cloud-gateway-server-4.3.5.jar</code>, not assumed.</li>
+  <li><strong>Gateway behaviour after migration:</strong> <code>GatewayEdgeContractTest</code> 13/13, <code>GatewayRateLimitTest</code> 1/1, <code>GatewayResilienceTest</code> 4/4, <code>JwtEdgeFilterPathTest</code> 1/1 — 19/0 total.</li>
+  <li><strong>Live probes after restart:</strong> <code>GET /api/v1/auth/jwks</code> through the gateway → <span class="pill p-ok">200</span>; <code>GET /api/v1/containers</code> without a token → <span class="pill p-ok">401</span>.</li>
+</ul>
+<p class="small">Eureka and the gateway POMs gained the missing <code>smartportx-common</code> dependency during the earlier observability work, and duplicate Eureka imports plus UTF-8 BOM artifacts were removed when the initial compile exposed them.</p>
+</section>
+
+<!-- 12 -->
+<section id="s12" data-keywords="sca owasp dependency check nvd api key blocked vulnerabilities">
+<h3><span class="num">12</span>Backend SCA</h3>
+<p><span class="pill p-block">BLOCKED</span> The tool is configured; the scan could not execute.</p>
+<table><thead><tr><th>Aspect</th><th>Result</th></tr></thead><tbody>
+<tr><td>Maven profile</td><td>Opt-in <code>sca</code> profile in root <code>pom.xml</code> using <code>org.owasp:dependency-check-maven:13.0.0</code>, <code>failBuildOnCVSS=7</code>, HTML + JSON reports.</td></tr>
+<tr><td>Plugin resolution</td><td><span class="pill p-ok">RESOLVED</span> — plugin jar and POM present in the local Maven repository.</td></tr>
+<tr><td>Secret-safe key handling</td><td>No key inlined in the POM. The initial attempt that passed an empty key explicitly was corrected; the final design reads <code>NVD_API_KEY</code> only when supplied via CI.</td></tr>
+<tr><td>Scan execution</td><td><span class="pill p-block">BLOCKED</span> — NVD returned <code>NvdApiException: Invalid API Key, length of 0</code> and the plugin aborted with <code>NoDataException: No documents exist</code>. No NVD key is available in this environment.</td></tr>
+<tr><td>CI job</td><td>Gated job added; skips gracefully when <code>secrets.NVD_API_KEY</code> is absent, otherwise runs the profile with the key from the environment.</td></tr>
+</tbody></table>
+<p class="small">Three execution attempts were recorded (<code>sca.log</code>, <code>sca-2.log</code>, <code>sca-3.log</code>). The failure is an external data-source authentication prerequisite, not a dependency finding or a code defect. No vulnerability count is claimed in this report.</p>
+</section>
+
+<!-- 13 -->
+<section id="s13" data-keywords="ci cd github actions secrets workflow gitleaks sca job">
+<h3><span class="num">13</span>CI/CD</h3>
+<p><span class="pill p-fix">FIXED BUT NOT VERIFIED</span> The workflow is structurally valid but was not executed on GitHub.</p>
+<ul>
+  <li>Backend job: PostgreSQL service, schema initialisation, Java 25, <code>mvn -B clean verify</code>, Surefire/Failsafe artifact upload.</li>
+  <li>Dashboard job: Node 24, <code>npm ci</code>, <code>npm run lint</code>, <code>npm test</code>, <code>npm run build</code>.</li>
+  <li>Security scan job: Gitleaks with full fetch depth for PR diffs.</li>
+  <li>New: gated SCA job (§12) and repository-secret reference for the CI database credential.</li>
+  <li>Workflow YAML parsed successfully by SnakeYAML (3 top-level keys).</li>
+</ul>
+<div class="note">The locally executed commands mirror the CI lifecycle; GitHub-hosted execution itself was outside the authorised scope (no push, no deployment, no publishing).</div>
+</section>
+
+<!-- 14 -->
+<section id="s14" data-keywords="frontend vitest oxlint npm audit playwright edge e2e build">
+<h3><span class="num">14</span>Frontend, Lint &amp; E2E</h3>
+<table><thead><tr><th>Command</th><th>Result</th><th>Status</th></tr></thead><tbody>
+<tr><td><code>npm test</code></td><td>6 files, 64 tests passed, 0 failed</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td><code>npm run build</code></td><td><code>tsc -b &amp;&amp; vite build</code> succeeded; 138 modules, dist emitted</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td><code>npm run lint</code></td><td>0 warnings, 0 errors across 52 files</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td><code>npm audit --omit=dev</code></td><td>found 0 vulnerabilities</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td><code>npx playwright test --config playwright.edge.config.ts</code></td><td>2 passed, 0 failed (Microsoft Edge channel)</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+</tbody></table>
+<p class="small"><code>package-lock.json</code> is unchanged from the baseline; only the <code>lint</code> script in <code>package.json</code> was edited. A local Edge-channel Playwright config was added because the bundled Chromium CDN download is unavailable here; the default config remains unchanged for CI.</p>
+</section>
+
+<!-- 15 -->
+<section id="s15" data-keywords="runtime verification database domain health eureka probes evidence">
+<h3><span class="num">15</span>Runtime &amp; Domain Verification Evidence</h3>
+<h4>Final native stack — after clean rebuild and restart</h4>
+<table><thead><tr><th>Service</th><th>Health</th><th>Prometheus</th><th>JVM metric</th><th>HTTP metric</th></tr></thead><tbody>
+<tr><td>eureka</td><td>200</td><td>200</td><td>yes</td><td>yes</td></tr>
+<tr><td>gateway</td><td>200</td><td>200</td><td>yes</td><td>yes</td></tr>
+<tr><td>identity</td><td>200</td><td>200</td><td>yes</td><td>yes</td></tr>
+<tr><td>yard</td><td>200</td><td>200</td><td>yes</td><td>yes</td></tr>
+<tr><td>gate</td><td>200</td><td>200</td><td>yes</td><td>yes</td></tr>
+<tr><td>container</td><td>200</td><td>200</td><td>yes</td><td>yes</td></tr>
+<tr><td>vessel</td><td>200</td><td>200</td><td>yes</td><td>yes</td></tr>
+<tr><td>integration</td><td>200</td><td>200</td><td>yes</td><td>yes</td></tr>
+<tr><td>notification</td><td>200</td><td>200</td><td>yes</td><td>yes</td></tr>
+</tbody></table>
+<div class="grid g4">
+  <div class="card"><span class="k" style="color:var(--green)">9/9</span><span class="l">Healthy</span></div>
+  <div class="card"><span class="k" style="color:var(--green)">9/9</span><span class="l">Metrics present</span></div>
+  <div class="card"><span class="k" style="color:var(--green)">8</span><span class="l">Eureka apps registered</span></div>
+  <div class="card"><span class="k" style="color:var(--green)">200 / 401</span><span class="l">Gateway public / protected probe</span></div>
+</div>
+<h4>Database re-verification</h4>
+<table><thead><tr><th>Check</th><th>Value</th></tr></thead><tbody>
+<tr><td><code>smartportx%</code> schemas</td><td>7</td></tr>
+<tr><td>Schemas with a Flyway history table</td><td>7</td></tr>
+<tr><td>Domain base tables</td><td>31</td></tr>
+<tr><td>Foreign keys</td><td>18</td></tr>
+<tr><td>Identity users with a 60-character <code>$2a$</code> bcrypt hash</td><td>137 / 137</td></tr>
+</tbody></table>
+<p class="small">The user count grew from the baseline's 49 to 137 because the full integration test suite re-seeded users; every row remains bcrypt-hashed. No migration file was modified and no data was deleted.</p>
+<h4>Build &amp; test totals</h4>
+<ul>
+  <li><code>mvn -B -ntp test</code> — module totals 30 + 5 + 19 + 26 + 50 + 37 + 63 + 22 + 31 + 80 = <strong>363 tests</strong>, 0 failures, 0 errors, <code>BUILD SUCCESS</code>.</li>
+  <li><code>mvn -B -ntp clean package -DskipTests</code> — all 10 jars built, <code>BUILD SUCCESS</code>.</li>
+  <li>Observability, origin, seeder-guard and address-resolver targeted suites all pass within that total.</li>
+</ul>
+<p class="ev">Evidence: C:\Users\akuri\AppData\Local\Temp\opencode\smartportx-remediation\{final-mvn-test.log, final-mvn-package-clean.log, final-runtime-probe.out}</p>
+</section>
+
+<!-- 16 -->
+<section id="s16" data-keywords="files modified added deleted change inventory">
+<h3><span class="num">16</span>Files Modified / Added</h3>
+<p>Build outputs (<code>target/</code>, <code>dist/</code>, <code>node_modules/</code>) are excluded from this inventory; they are regenerable. Historical Flyway migrations were <strong>not</strong> touched.</p>
+<div class="grid g2">
+<div>
+<h4>Modified — build &amp; configuration</h4>
+<ul>
+<li><code>pom.xml</code> (SCA profile)</li>
+<li><code>docker-compose.yml</code></li>
+<li><code>Dockerfile</code> (root multi-stage)</li>
+<li><code>.env.example</code>, <code>.gitignore</code></li>
+<li><code>.github/workflows/ci.yml</code></li>
+<li><code>config/prometheus/prometheus.yml</code></li>
+<li><code>config/grafana/provisioning/datasources/datasources.yml</code></li>
+<li><code>smartportx-dashboard/package.json</code>, <code>Dockerfile</code></li>
+<li><code>smartportx-eureka/pom.xml</code>, <code>smartportx-gateway/pom.xml</code></li>
+<li>11 Dockerfiles (root + 9 services + dashboard)</li>
+</ul>
+<h4>Modified — Java / resources</h4>
+<ul>
+<li><code>smartportx-common</code>: no existing file modified; new monitoring classes added</li>
+<li><code>smartportx-gateway</code>: <code>JwtEdgeFilter.java</code>, <code>application.yml</code></li>
+<li><code>smartportx-identity</code>: <code>AuthController.java</code>, <code>DemoDataSeeder.java</code>, <code>application.yml</code></li>
+<li><code>smartportx-notification</code>: <code>WebSocketConfig.java</code>, <code>TestimonialDataSeeder.java</code>, <code>NotificationSecurityConfig.java</code>, <code>StompWebSocketIntegrationTest.java</code>, <code>application.yml</code></li>
+<li>8 servlet services: <code>SecurityConfig.java</code> + <code>application.yml</code> each</li>
+<li><code>smartportx-eureka</code>: <code>EurekaSecurityConfig.java</code>, <code>application.yml</code></li>
+</ul>
+</div>
+<div>
+<h4>Added</h4>
+<ul>
+<li><code>smartportx-common/src/main/java/com/smartportx/common/monitoring/MonitoringNetworkAccess.java</code></li>
+<li><code>smartportx-common/src/main/java/com/smartportx/common/monitoring/ClientAddressResolver.java</code></li>
+<li><code>smartportx-common/src/test/java/com/smartportx/common/monitoring/MonitoringNetworkAccessTest.java</code></li>
+<li><code>smartportx-common/src/test/java/com/smartportx/common/monitoring/ClientAddressResolverTest.java</code></li>
+<li><code>smartportx-identity/src/test/java/com/smartportx/identity/web/DemoDataSeederProductionGuardTest.java</code></li>
+<li><code>smartportx-notification/src/test/java/com/smartportx/notification/config/TestimonialDataSeederProductionGuardTest.java</code></li>
+<li><code>config/prometheus/prometheus.native.yml</code></li>
+<li><code>config/grafana/dashboards/smartportx-overview.json</code></li>
+<li><code>scripts/validate-production-env.ps1</code></li>
+<li><code>smartportx-dashboard/playwright.edge.config.ts</code></li>
+</ul>
+<h4>Removed</h4>
+<ul>
+<li>3 temporary Playwright screenshots from <code>smartportx-dashboard/test-results/</code> (audit artifacts, already removed before this remediation's final state)</li>
+</ul>
+<h4>Deliberately unchanged</h4>
+<ul>
+<li>All <code>src/main/resources/db/migration/**</code> history</li>
+<li>API paths, request/response contracts, service decomposition</li>
+<li>Default Playwright config, CI job triggers beyond the added gated job</li>
+</ul>
+</div>
+</div>
+</section>
+
+<!-- 17 -->
+<section id="s17" data-keywords="dependencies installed packages toolchain">
+<h3><span class="num">17</span>Dependencies Installed</h3>
+<table><thead><tr><th>Artifact</th><th>Type</th><th>Reason</th><th>Verification</th></tr></thead><tbody>
+<tr><td><code>org.owasp:dependency-check-maven:13.0.0</code></td><td>Maven build plugin</td><td>Backend SCA capability required by the baseline</td><td><span class="pill p-ok">Resolved in local Maven repository</span></td></tr>
+<tr><td>Transitive OWASP/NVD client libraries</td><td>Maven plugin dependencies</td><td>Pulled automatically by the plugin</td><td><span class="pill p-ok">Plugin executed (then blocked at NVD auth)</span></td></tr>
+</tbody></table>
+<p><span class="pill p-ok">VERIFIED</span> No new npm dependency was installed: <code>package-lock.json</code> is byte-identical to the backup. No Docker image, system package, Windows feature, JMeter installation or privileged toolchain change was made — the user explicitly declined those installs.</p>
+</section>
+
+<!-- 18 -->
+<section id="s18" data-keywords="security improvements hardening summary threat reduction">
+<h3><span class="num">18</span>Security Improvements</h3>
+<table><thead><tr><th>Improvement</th><th>Threat reduced</th><th>Status</th></tr></thead><tbody>
+<tr><td>Metrics exposed only from trusted networks</td><td>Unauthenticated disclosure of JVM/HTTP internals</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td>Effective-peer resolution for forwarded headers</td><td>Client IP spoofing in login audit records and monitoring access</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td>Explicit WebSocket origin allowlist</td><td>Cross-origin WebSocket hijacking</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td>Production seeder guards</td><td>Well-known demo credentials in production</td><td><span class="pill p-ok">FIXED AND VERIFIED</span></td></tr>
+<tr><td>Non-root containers, dropped capabilities, no-new-privileges</td><td>Container escape / privilege escalation blast radius</td><td><span class="pill p-fix">FIXED BUT NOT VERIFIED</span></td></tr>
+<tr><td>Loopback binding of admin/monitoring ports</td><td>Accidental public exposure of Postgres, RabbitMQ, Grafana, Jaeger, Prometheus</td><td><span class="pill p-fix">FIXED BUT NOT VERIFIED</span></td></tr>
+<tr><td>Production environment validator + CI secret references</td><td>Deployment with unchanged development credentials</td><td><span class="pill p-warn">PARTIALLY FIXED</span></td></tr>
+<tr><td>SCA capability and secret-safe NVD key handling</td><td>Unknown vulnerable dependencies</td><td><span class="pill p-block">BLOCKED</span></td></tr>
+</tbody></table>
+<p class="small">Secret-pattern scan over all changed configuration files found 0 private-key, AWS-key, GitHub-token or Slack-token patterns. Only placeholder keys named in <code>.env.example</code> are present, and no value is reproduced in this report.</p>
+</section>
+
+<!-- 19 -->
+<section id="s19" data-keywords="remaining issues blocked operations limitations not fixed">
+<h3><span class="num">19</span>Remaining Issues &amp; Blocked Operations</h3>
+<table><thead><tr><th>Item</th><th>Status</th><th>Why it is still open</th><th>Recommended next action (not performed)</th></tr></thead><tbody>
+<tr><td>Docker Compose / image build / container runtime verification</td><td><span class="pill p-block">BLOCKED</span></td><td>Docker CLI/daemon unavailable; WSL reports <code>Class not registered</code>. User chose "do not install".</td><td>On a Docker-enabled host: <code>docker compose config</code>, <code>docker compose up --build</code>, then confirm healthchecks and non-root <code>USER</code> inside containers.</td></tr>
+<tr><td>RabbitMQ event transport</td><td><span class="pill p-block">BLOCKED</span></td><td>No native broker; Compose blocked. Native verification used <code>EVENTS_*_RABBITMQ=false</code>.</td><td>Start the Compose broker and exercise publish/consume with the topology script.</td></tr>
+<tr><td>Grafana / Jaeger runtime</td><td><span class="pill p-block">BLOCKED</span></td><td>Container services unavailable; only static provisioning verified.</td><td>Confirm dashboard loads, datasource resolves, and OTLP spans arrive.</td></tr>
+<tr><td>Backend SCA result</td><td><span class="pill p-block">BLOCKED</span></td><td>NVD API requires an API key; none available.</td><td>Set <code>NVD_API_KEY</code>, run the <code>sca</code> profile, review the generated report, and triage findings above CVSS 7.</td></tr>
+<tr><td>Development defaults in Compose</td><td><span class="pill p-warn">PARTIALLY FIXED</span></td><td>Retained intentionally for local demo startup; guarded by validator + app fail-fast.</td><td>Inject all credentials from a secret manager at deploy time and treat validator failure as a release blocker.</td></tr>
+<tr><td>JMeter load test</td><td><span class="pill p-block">BLOCKED</span></td><td>Not installed; user did not authorise installation.</td><td>Install on a suitable host and run the existing plan if load certification is required.</td></tr>
+<tr><td>GitHub-hosted CI execution / image publishing</td><td><span class="pill p-block">BLOCKED</span></td><td>Explicitly out of scope: no push, deployment or publishing.</td><td>Run in the authorised pipeline after secrets are configured.</td></tr>
+</tbody></table>
+<p><span class="pill p-info">NOT FIXED</span> items: none were identified that were both in scope and technically repairable. All unresolved items are either blocked by environment/authorisation constraints or deliberately partial with documented guardrails.</p>
+</section>
+
+<!-- 20 -->
+<section id="s20" data-keywords="health score verdict scoring calculation final assessment">
+<h3><span class="num">20</span>Health Score &amp; Verdict</h3>
+<p>The score is recomputed from <strong>verified results in this engagement only</strong>. Blocked operations earn no points. No baseline claim was carried forward without re-verification.</p>
+<div class="grid g2">
+<div>
+<table><thead><tr><th>Dimension</th><th>Weight</th><th>Baseline</th><th>Now</th><th>Basis</th></tr></thead><tbody>
+<tr><td>Build &amp; compilation</td><td>10</td><td>10</td><td>10</td><td>Clean reactor package + frontend build pass</td></tr>
+<tr><td>Automated tests</td><td>20</td><td>20</td><td>20</td><td>363 backend + 64 frontend + 2 E2E pass</td></tr>
+<tr><td>Runtime health &amp; behaviour</td><td>15</td><td>15</td><td>15</td><td>9/9 health + metrics; 8 Eureka apps; gateway probes</td></tr>
+<tr><td>Database &amp; migrations</td><td>10</td><td>10</td><td>10</td><td>7 schemas, 31 tables, 18 FKs, 137/137 bcrypt</td></tr>
+<tr><td>Security controls</td><td>20</td><td>15</td><td>17</td><td>WS origin, XFF, seeder guards verified; container controls static only</td></tr>
+<tr><td>Observability</td><td>10</td><td>4</td><td>7</td><td>Prometheus fixed and live-verified; Grafana/Jaeger static only</td></tr>
+<tr><td>Deployment / CI</td><td>10</td><td>5</td><td>7</td><td>Hardening + secret injection + gated SCA configured; runtime blocked</td></tr>
+<tr><td>Dependency hygiene</td><td>5</td><td>4</td><td>4</td><td>npm clean; backend SCA still blocked at execution</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>100</strong></td><td><strong>83</strong></td><td><strong>90</strong></td><td><span class="pill p-warn">CONDITIONAL</span></td></tr>
+</tbody></table>
+</div>
+<div>
+<h4>Score visualisation</h4>
+<div class="card">
+  <div style="display:flex;justify-content:space-between"><span>Build</span><span>10/10</span></div><div class="bar"><i style="width:100%"></i></div>
+  <div style="display:flex;justify-content:space-between;margin-top:10px"><span>Tests</span><span>20/20</span></div><div class="bar"><i style="width:100%"></i></div>
+  <div style="display:flex;justify-content:space-between;margin-top:10px"><span>Runtime</span><span>15/15</span></div><div class="bar"><i style="width:100%"></i></div>
+  <div style="display:flex;justify-content:space-between;margin-top:10px"><span>Database</span><span>10/10</span></div><div class="bar"><i style="width:100%"></i></div>
+  <div style="display:flex;justify-content:space-between;margin-top:10px"><span>Security</span><span>17/20</span></div><div class="bar"><i style="width:85%"></i></div>
+  <div style="display:flex;justify-content:space-between;margin-top:10px"><span>Observability</span><span>7/10</span></div><div class="bar"><i style="width:70%;background:var(--amber)"></i></div>
+  <div style="display:flex;justify-content:space-between;margin-top:10px"><span>Deployment</span><span>7/10</span></div><div class="bar"><i style="width:70%;background:var(--amber)"></i></div>
+  <div style="display:flex;justify-content:space-between;margin-top:10px"><span>Dependencies</span><span>4/5</span></div><div class="bar"><i style="width:80%"></i></div>
+</div>
+<h4>Verdict</h4>
+<p><strong>Conditionally production-ready — hardened and verified, but not fully approved as-is.</strong> The functional platform remains demonstrably sound after remediation: it builds cleanly, passes 363 backend and 64 frontend tests, runs with all nine services healthy and scrapeable, authenticates and authorises at the edge, and preserves its domain invariants.</p>
+<p>Production approval is contingent on the gated items in §19: execute the Compose/RabbitMQ/Grafana/Jaeger runtime suite on a Docker-enabled host and complete a keyed backend SCA scan with finding triage. Development defaults must also be injected from a secret manager for any shared environment.</p>
+</div>
+</div>
+</section>
+
+<!-- 21 -->
+<section id="s21" data-keywords="reproduction commands evidence toolchain how to verify">
+<h3><span class="num">21</span>Reproduction Commands</h3>
+<p class="small">Java/Maven used <code>JAVA_HOME=C:\Users\akuri\AppData\Local\Temp\opencode\smartportx-audit\toolchain\jdk</code> with Maven 3.9.16 on PATH. npm commands were run through <code>cmd /c</code> because <code>npm.ps1</code> is blocked by PowerShell execution policy.</p>
+<table><thead><tr><th>Purpose</th><th>Command</th></tr></thead><tbody>
+<tr><td>Full backend tests</td><td><code>mvn -B -ntp test</code></td></tr>
+<tr><td>Clean package</td><td><code>mvn -B -ntp clean package -DskipTests</code></td></tr>
+<tr><td>Gateway config regression</td><td><code>mvn -B -ntp -pl smartportx-gateway -am test</code></td></tr>
+<tr><td>Frontend checks</td><td><code>cmd /c "npm test"</code>, <code>cmd /c "npm run build"</code>, <code>cmd /c "npm run lint"</code>, <code>cmd /c "npm audit --omit=dev"</code></td></tr>
+<tr><td>Browser E2E</td><td><code>cmd /c "npx playwright test --config playwright.edge.config.ts"</code></td></tr>
+<tr><td>Production env guard</td><td><code>powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\validate-production-env.ps1</code></td></tr>
+<tr><td>Backend SCA (needs key)</td><td><code>mvn -B -ntp -Psca -DskipTests -DnvdApiKeyEnvironmentVariable=NVD_API_KEY dependency-check:check</code></td></tr>
+<tr><td>Native runtime probes</td><td><code>powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...\final-runtime-probe.ps1</code></td></tr>
+</tbody></table>
+<div class="note ok"><strong>Final terminal summary.</strong> 83/100 baseline → <strong>90/100 verified</strong>. Backend 363/0, frontend 64/0, E2E 2/2, lint 0/0, npm audit 0, clean package success, 9/9 healthy + 9/9 scrapeable, 8 Eureka apps, gateway 200/401 probes correct. Prometheus, WebSocket origins, XFF trust, seeder guards, gateway config and lint are FIXED AND VERIFIED. Docker/Compose, RabbitMQ, Grafana/Jaeger runtime and backend SCA execution remain BLOCKED; development defaults are PARTIALLY FIXED with guardrails. Original audit report preserved byte-identical; no secrets disclosed; no push, deploy, restart of the host, or privileged install performed.</div>
+</section>
+
+<footer>SMART PORTICS — Remediation &amp; Verification Final Report · Generated 23 Nov 2026 · Self-contained, no external assets · Baseline report intentionally unmodified</footer>
+</main>
+</div>
+<script>
+const search=document.getElementById('search');
+search.addEventListener('input',()=>{
+  const q=search.value.toLowerCase().trim();
+  document.querySelectorAll('section').forEach(s=>{
+    s.classList.toggle('hide', q!=='' && !s.innerText.toLowerCase().includes(q) && !(s.dataset.keywords||'').toLowerCase().includes(q));
+  });
+});
+</script>
+</body>
+</html>

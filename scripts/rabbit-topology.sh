@@ -5,7 +5,7 @@
 # Declares the full broker topology from COMMUNICATION-ARCHITECTURE §3.2–§3.4:
 #   - 6 exchanges  (4 topic: domain-events/notifications/audit-events/integration-events,
 #                   2 fanout: system-broadcasts/cache-invalidation)
-#   - 24 primary queues + per-queue `.retry` (TTL 60 000 ms) + `.dlq`
+#   - 25 primary queues + per-queue `.retry` (TTL 60 000 ms) + `.dlq`
 #   - primary bindings per §3.3 topology
 #   - DEV-ONLY additions to make §3.4 DXL routing actually deliver (recorded D-425):
 #       * primary queue also bound by its literal queue-name key so the retry DLX
@@ -28,18 +28,17 @@ set -euo pipefail
 : "${RABBITMQ_PASSWORD:=guest}"
 DOMAIN_EX="smartportx.domain-events"
 
-declare -a COMMANDS=()
-rq="rabbitmqadmin --host=$RABBITMQ_HOST --port=$RABBITMQ_PORT -u $RABBITMQ_USERNAME -p $RABBITMQ_PASSWORD"
+RQ=(rabbitmqadmin --host="$RABBITMQ_HOST" --port="$RABBITMQ_PORT" -u "$RABBITMQ_USERNAME" -p "$RABBITMQ_PASSWORD")
 
 declare_exchange() {
-  COMMANDS+=("$rq declare exchange name=$1 type=$2 durable=true")
+  "${RQ[@]}" declare exchange name="$1" type="$2" durable=true
 }
 declare_queue() {
   local name="$1" args="$2"
-  COMMANDS+=("$rq declare queue name=$name durable=true arguments=$args")
+  "${RQ[@]}" declare queue name="$name" durable=true arguments="$args"
 }
 declare_binding() {
-  COMMANDS+=("$rq declare binding source=$1 destination_type=queue destination=$2 routing_key=$3")
+  "${RQ[@]}" declare binding source="$1" destination_type=queue destination="$2" routing_key="$3"
 }
 
 # -- Exchanges -----------------------------------------------------------------
@@ -52,8 +51,11 @@ for ex in smartportx.system-broadcasts smartportx.cache-invalidation; do
 done
 
 # -- Queues: PRIMARY | EXCHANGE | BINDING-KEY ----------------------------------
-# (COMMUNICATION-ARCHITECTURE §3.3 complete topology — 24 primary queues)
+# (COMMUNICATION-ARCHITECTURE §3.3 complete topology — 25 primary queues)
+# NOTE: notification.domain-events is an aggregated queue for the notification service
+# to consume ALL domain events from a single queue (wildcard binding #)
 readarray -t QUEUE_SPECS <<'LINES'
+notification.domain-events|smartportx.domain-events|#
 yard.container-moved|smartportx.domain-events|container.#
 gate.container-moved|smartportx.domain-events|container.#
 vessel.container-loaded|smartportx.domain-events|container.#
@@ -83,8 +85,17 @@ LINES
 for spec in "${QUEUE_SPECS[@]}"; do
   IFS='|' read -r QNAME QEX QKEY <<<"$spec"
 
-  declare_queue "$QNAME" "{\"x-dead-letter-exchange\":\"$DOMAIN_EX\",\"x-dead-letter-routing-key\":\"$QNAME.dlq\"}"
-  declare_queue "$QNAME.retry" "{\"x-dead-letter-exchange\":\"$DOMAIN_EX\",\"x-dead-letter-routing-key\":\"$QNAME\",\"x-message-ttl\":60000}"
+  # Properly escape JSON for rabbitmqadmin
+  DLX_ARGS=$(printf '{"x-dead-letter-exchange":"%s","x-dead-letter-routing-key":"%s.dlq"}' "$DOMAIN_EX" "$QNAME")
+  RETRY_ARGS=$(printf '{"x-dead-letter-exchange":"%s","x-dead-letter-routing-key":"%s","x-message-ttl":60000}' "$DOMAIN_EX" "$QNAME")
+
+  if [ "$QNAME" = "notification.domain-events" ]; then
+    # Spring @RabbitListener auto-declares this queue with no arguments; match it
+    "${RQ[@]}" declare queue name="$QNAME" durable=true
+  else
+    declare_queue "$QNAME" "$DLX_ARGS"
+  fi
+  declare_queue "$QNAME.retry" "$RETRY_ARGS"
   declare_queue "$QNAME.dlq" '{}'
 
   declare_binding "$QEX" "$QNAME" "$QKEY"
@@ -92,12 +103,6 @@ for spec in "${QUEUE_SPECS[@]}"; do
   declare_binding "$DOMAIN_EX" "$QNAME" "$QNAME"
   # D-425: DLQ binding so dead-lettered messages reach it
   declare_binding "$DOMAIN_EX" "$QNAME.dlq" "$QNAME.dlq"
-done
-
-# -- Execute -------------------------------------------------------------------
-for cmd in "${COMMANDS[@]}"; do
-  echo ">> $cmd"
-  eval "$cmd"
 done
 
 echo "[rabbit-topology] complete (6 exchanges, ${#QUEUE_SPECS[@]} primary queues + retry/dlq each)"

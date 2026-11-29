@@ -41,11 +41,7 @@ export interface NotificationPayload {
   severity: NotificationSeverity
   read: boolean
   createdAt: string
-}
-
-export const SEVERITY_RANK: Record<NotificationSeverity, number> = {
-  CRITICAL: 4,
-  ERROR: 3,
-  WARNING: 2,
-  INFO: 1,
+  actionUrl?: string | null
+  topic?: string | null
+  data?: Record<string, unknown> | null
 }

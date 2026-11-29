@@ -1,14 +1,11 @@
-// Gate module — appointment queue (confirm / cancel) and appointment booking.
-
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { gateApi } from '../../api/gateApi'
-import { useAuth } from '../../lib/auth'
 import { formatDateTime } from '../../lib/format'
 import { useAsync } from '../../lib/hooks'
 import { getErrorMessage } from '../../lib/http'
-import type { AppointmentResponse, AppointmentStatus, AppointmentType, AppointmentQuery } from '../../types'
-import { Button, Field, Input, Modal, Pagination, Select, Table, type Column } from '../../ui/controls'
+import type { AppointmentQuery, AppointmentResponse, AppointmentStatus, AppointmentType } from '../../types'
+import { Button, Field, Input, Modal, Select, Table, type Column } from '../../ui/controls'
 import { EmptyState, ErrorPanel, Kicker, Spinner } from '../../ui/primitives'
 import { AppointmentStatusCell } from '../status'
 
@@ -26,114 +23,92 @@ const STATUS_OPTIONS: Array<{ value: AppointmentStatus; label: string }> = [
 
 const TYPE_OPTIONS: Array<{ value: AppointmentType; label: string }> = [
   { value: 'PICKUP', label: 'Pickup' },
-  { value: 'DROP_OFF', label: 'Drop off' },
-  { value: 'BOTH', label: 'Both' },
+  { value: 'DELIVERY', label: 'Delivery' },
+  { value: 'INSPECTION', label: 'Inspection' },
+  { value: 'MAINTENANCE', label: 'Maintenance' },
+  { value: 'EMPTY_RETURN', label: 'Empty return' },
 ]
 
 interface ActionState {
   appointment: AppointmentResponse
-  confirmCode: string
   reason: string
   busy: boolean
   error: string | null
 }
 
 export function GatePage() {
-  const { user } = useAuth()
   const [status, setStatus] = useState<AppointmentStatus | ''>('')
-  const [containerNumber, setContainerNumber] = useState('')
+  const [type, setType] = useState<AppointmentType | ''>('')
+  const [company, setCompany] = useState('')
+  const [date, setDate] = useState('')
   const [query, setQuery] = useState<AppointmentQuery>({})
-  const [page, setPage] = useState(1)
+  const [cursor, setCursor] = useState<string | null>(null)
+  const [cursorHistory, setCursorHistory] = useState<Array<string | null>>([])
   const [action, setAction] = useState<ActionState | null>(null)
-  const [actionMode, setActionMode] = useState<'confirm' | 'cancel'>('confirm')
   const [saved, setSaved] = useState(0)
 
   const { data, error, loading, reload } = useAsync(
-    () => gateApi.list({ ...query, page, size: PAGE_SIZE }),
-    [query, page, saved],
+    () => gateApi.list({ ...query, limit: PAGE_SIZE, ...(cursor ? { cursor } : {}) }),
+    [query, cursor, saved],
   )
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const next: AppointmentQuery = {}
     if (status) next.status = status
-    if (containerNumber.trim()) next.containerNumber = containerNumber.trim()
+    if (type) next.type = type
+    if (company.trim()) next.company = company.trim()
+    if (date) next.date = date
     setQuery(next)
-    setPage(1)
+    setCursor(null)
+    setCursorHistory([])
   }
 
   async function runAction() {
     if (!action) return
     const appointment = action.appointment
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     setAction((prev) => (prev ? { ...prev, busy: true, error: null } : prev))
     try {
-      if (actionMode === 'confirm') {
-        await gateApi.confirm(appointment.id, {
-          confirmationCode: action.confirmCode.trim(),
-          verifiedBy: user?.username ?? '',
-        })
-      } else {
-        await gateApi.cancel(appointment.id, {
-          reason: action.reason.trim() || 'No reason provided',
-          cancelledBy: user?.username ?? '',
-        })
-      }
+      const reason = action.reason.trim()
+      await gateApi.cancel(appointment.appointmentId, reason ? { reason } : {})
       setAction(null)
       setSaved((n) => n + 1)
     } catch (err) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       setAction((prev) => (prev ? { ...prev, busy: false, error: getErrorMessage(err) } : prev))
     }
   }
 
   const columns: Column<AppointmentResponse>[] = [
-    { key: 'appointmentNumber', header: 'Appointment', accessor: (row) => <span className="mono">{row.appointmentNumber}</span> },
-    { key: 'containerNumber', header: 'Container', accessor: (row) => <span className="mono">{row.containerNumber}</span> },
-    { key: 'type', header: 'Type', accessor: (row) => TYPE_OPTIONS.find((o) => o.value === row.appointmentType)?.label ?? row.appointmentType },
-    { key: 'scheduledFor', header: 'Scheduled', accessor: (row) => formatDateTime(row.scheduledFor) },
+    {
+      key: 'appointmentId',
+      header: 'Appointment',
+      accessor: (row) => <span className="mono">{row.appointmentId}</span>,
+    },
+    {
+      key: 'containerNumber',
+      header: 'Container',
+      accessor: (row) => <span className="mono">{row.containerNumber ?? '—'}</span>,
+    },
+    {
+      key: 'type',
+      header: 'Type',
+      accessor: (row) => TYPE_OPTIONS.find((o) => o.value === row.appointmentType)?.label ?? row.appointmentType,
+    },
+    { key: 'company', header: 'Company', accessor: (row) => row.truckingCompany },
+    { key: 'scheduledFor', header: 'Scheduled', accessor: (row) => formatDateTime(row.preferredTimeSlot) },
     { key: 'status', header: 'Status', accessor: (row) => <AppointmentStatusCell status={row.status} /> },
     {
       key: 'actions',
       header: 'Actions',
       accessor: (row) =>
         row.status === 'PENDING' || row.status === 'CONFIRMED' ? (
-          <div className="hstack">
-            {row.status === 'PENDING' ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setAction({
-                    appointment: row,
-                    confirmCode: '',
-                    reason: '',
-                    busy: false,
-                    error: null,
-                  })
-                  setActionMode('confirm')
-                }}
-              >
-                Confirm
-              </Button>
-            ) : null}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setAction({
-                  appointment: row,
-                  confirmCode: '',
-                  reason: '',
-                  busy: false,
-                  error: null,
-                })
-                setActionMode('cancel')
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setAction({ appointment: row, reason: '', busy: false, error: null })}
+          >
+            Cancel
+          </Button>
         ) : null,
     },
   ]
@@ -155,8 +130,19 @@ export function GatePage() {
             ))}
           </Select>
         </Field>
-        <Field label="Container">
-          <Input value={containerNumber} onChange={(e) => setContainerNumber(e.target.value)} placeholder="e.g. MSKU1234567" />
+        <Field label="Type">
+          <Select value={type} onChange={(e) => setType(e.target.value as AppointmentType | '')}>
+            <option value="">All</option>
+            {TYPE_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Company">
+          <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Trucking company" />
+        </Field>
+        <Field label="Date">
+          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
         <div className="spacer" />
         <Button variant="primary" type="submit">Apply</Button>
@@ -171,16 +157,36 @@ export function GatePage() {
           <Table
             columns={columns}
             rows={data.data}
-            rowKey={(row) => row.id}
+            rowKey={(row) => row.appointmentId}
             emptyMessage="No appointments match the current filters."
           />
-          <Pagination
-            page={data.pagination.currentPage}
-            pageSize={data.pagination.pageSize}
-            totalCount={data.pagination.totalCount}
-            totalPages={data.pagination.totalPages}
-            onPage={(next) => setPage(next)}
-          />
+          <div className="pagination">
+            <span className="mono-gap">{data.pagination.totalCount} total</span>
+            <Button
+              size="sm"
+              disabled={cursorHistory.length === 0}
+              aria-label="Previous page"
+              onClick={() => {
+                const prev = cursorHistory[cursorHistory.length - 1] ?? null
+                setCursorHistory((h) => h.slice(0, -1))
+                setCursor(prev)
+              }}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              disabled={!data.pagination.hasMore || !data.pagination.nextCursor}
+              aria-label="Next page"
+              onClick={() => {
+                if (!data.pagination.nextCursor) return
+                setCursorHistory((h) => [...h, cursor])
+                setCursor(data.pagination.nextCursor)
+              }}
+            >
+              Next
+            </Button>
+          </div>
         </>
       ) : (
         <EmptyState title="Nothing here yet." />
@@ -188,14 +194,14 @@ export function GatePage() {
 
       <Modal
         open={action != null}
-        title={actionMode === 'confirm' ? 'Confirm appointment' : 'Cancel appointment'}
-        onClose={() => setAction(null)}
+        title="Cancel appointment"
+        onClose={() => (action?.busy ? undefined : setAction(null))}
         footer={
           action ? (
             <div className="hstack" style={{ justifyContent: 'flex-end' }}>
-              <Button variant="ghost" onClick={() => setAction(null)}>Close</Button>
-              <Button variant={actionMode === 'confirm' ? 'primary' : 'danger'} disabled={action.busy} onClick={runAction}>
-                {actionMode === 'confirm' ? 'Confirm' : 'Cancel appointment'}
+              <Button variant="ghost" onClick={() => setAction(null)} disabled={action.busy}>Close</Button>
+              <Button variant="danger" disabled={action.busy} onClick={runAction}>
+                {action.busy ? 'Cancelling…' : 'Cancel appointment'}
               </Button>
             </div>
           ) : null
@@ -204,28 +210,17 @@ export function GatePage() {
         {action ? (
           <div className="vstack">
             <p style={{ fontSize: 14, color: 'var(--color-ink-2)' }}>
-              <span className="mono">{action.appointment.appointmentNumber}</span> ·{' '}
-              <span className="mono">{action.appointment.containerNumber}</span>
+              <span className="mono">{action.appointment.appointmentId}</span>
+              {action.appointment.containerNumber ? <> · <span className="mono">{action.appointment.containerNumber}</span></> : null}
             </p>
-            {actionMode === 'confirm' ? (
-              <Field label="Confirmation code" hint="Code issued to the trucker at the gate.">
-                <Input
-                  value={action.confirmCode}
-                  onChange={(e) => setAction({ ...action, confirmCode: e.target.value })}
-                />
-              </Field>
-            ) : (
-              <Field label="Reason">
-                <Input
-                  value={action.reason}
-                  onChange={(e) => setAction({ ...action, reason: e.target.value })}
-                  placeholder="Trucker no-show, reschedule…"
-                />
-              </Field>
-            )}
-            {action.error ? (
-              <span className="field-error" role="alert">{action.error}</span>
-            ) : null}
+            <Field label="Reason" hint="Optional cancellation reason sent to the backend.">
+              <Input
+                value={action.reason}
+                onChange={(e) => setAction({ ...action, reason: e.target.value })}
+                placeholder="Reason (optional)"
+              />
+            </Field>
+            {action.error ? <span className="field-error" role="alert">{action.error}</span> : null}
           </div>
         ) : null}
       </Modal>
@@ -234,43 +229,51 @@ export function GatePage() {
 }
 
 interface BookDraft {
-  containerNumber: string
-  appointmentType: AppointmentType
-  scheduledFor: string
-  laneId: string
-  truckCompany: string
-  plateNumber: string
+  truckingCompany: string
+  truckLicensePlate: string
   driverName: string
+  appointmentType: AppointmentType
+  containerNumber: string
+  preferredTimeSlot: string
+  gateLane: string
 }
 
 const EMPTY_BOOK: BookDraft = {
-  containerNumber: '',
-  appointmentType: 'PICKUP',
-  scheduledFor: '',
-  laneId: '',
-  truckCompany: '',
-  plateNumber: '',
+  truckingCompany: '',
+  truckLicensePlate: '',
   driverName: '',
+  appointmentType: 'PICKUP',
+  containerNumber: '',
+  preferredTimeSlot: '',
+  gateLane: '',
 }
 
 export function BookAppointmentPage() {
   const navigate = useNavigate()
   const [draft, setDraft] = useState<BookDraft>(EMPTY_BOOK)
-  const [preview, setPreview] = useState<{ eligible: boolean; availableSlots: number; message: string | null; earliestSlot: string | null } | null>(null)
+  const [preview, setPreview] = useState<{ available: boolean; availableSlots: number; suggestedSlot: string | null; confirmationNumber: string | null; estimatedCost: number } | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState<string | null>(null)
   const [bookError, setBookError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   async function handlePreview() {
+    if (!draft.preferredTimeSlot) return
     setPreviewLoading(true)
     setPreviewError(null)
     try {
       const result = await gateApi.preview({
-        containerNumber: draft.containerNumber.trim(),
         appointmentType: draft.appointmentType,
+        preferredTimeSlot: new Date(draft.preferredTimeSlot).toISOString(),
+        ...(draft.containerNumber.trim() ? { containerNumber: draft.containerNumber.trim() } : {}),
       })
-      setPreview(result)
+      setPreview({
+        available: result.available,
+        availableSlots: result.availableSlots,
+        suggestedSlot: result.suggestedSlot,
+        confirmationNumber: result.confirmationNumber,
+        estimatedCost: result.estimatedCost,
+      })
     } catch (err) {
       setPreviewError(getErrorMessage(err))
       setPreview(null)
@@ -285,15 +288,15 @@ export function BookAppointmentPage() {
     setBookError(null)
     try {
       const result = await gateApi.book({
-        containerNumber: draft.containerNumber.trim(),
+        truckingCompany: draft.truckingCompany.trim(),
+        truckLicensePlate: draft.truckLicensePlate.trim(),
         appointmentType: draft.appointmentType,
-        scheduledFor: draft.scheduledFor ? new Date(draft.scheduledFor).toISOString() : new Date().toISOString(),
-        ...(draft.laneId.trim() ? { laneId: draft.laneId.trim() } : {}),
-        ...(draft.truckCompany.trim() ? { truckCompany: draft.truckCompany.trim() } : {}),
-        ...(draft.plateNumber.trim() ? { plateNumber: draft.plateNumber.trim() } : {}),
+        preferredTimeSlot: new Date(draft.preferredTimeSlot).toISOString(),
         ...(draft.driverName.trim() ? { driverName: draft.driverName.trim() } : {}),
+        ...(draft.containerNumber.trim() ? { containerNumber: draft.containerNumber.trim() } : {}),
+        ...(draft.gateLane.trim() ? { gateLane: draft.gateLane.trim() } : {}),
       })
-      navigate(`/gate`, { state: { booked: result.appointmentNumber } })
+      navigate('/gate', { state: { booked: result.appointmentId } })
     } catch (err) {
       setBookError(getErrorMessage(err))
     } finally {
@@ -309,83 +312,61 @@ export function BookAppointmentPage() {
       </div>
 
       <form className="vstack" onSubmit={handleBook} style={{ maxWidth: 520 }}>
-        <Field label="Container number">
-          <Input
-            value={draft.containerNumber}
-            onChange={(e) => setDraft({ ...draft, containerNumber: e.target.value })}
-            required
-          />
+        <Field label="Trucking company">
+          <Input value={draft.truckingCompany} onChange={(e) => setDraft({ ...draft, truckingCompany: e.target.value })} required />
+        </Field>
+
+        <Field label="Truck license plate">
+          <Input value={draft.truckLicensePlate} onChange={(e) => setDraft({ ...draft, truckLicensePlate: e.target.value })} required />
+        </Field>
+
+        <Field label="Driver name">
+          <Input value={draft.driverName} onChange={(e) => setDraft({ ...draft, driverName: e.target.value })} />
         </Field>
 
         <Field label="Operation">
-          <Select
-            value={draft.appointmentType}
-            onChange={(e) => setDraft({ ...draft, appointmentType: e.target.value as AppointmentType })}
-          >
+          <Select value={draft.appointmentType} onChange={(e) => setDraft({ ...draft, appointmentType: e.target.value as AppointmentType })}>
             {TYPE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </Select>
         </Field>
 
-        <Field label="Scheduled for" hint="Local time — converted to UTC before submission.">
-          <Input
-            type="datetime-local"
-            value={draft.scheduledFor}
-            onChange={(e) => setDraft({ ...draft, scheduledFor: e.target.value })}
-          />
+        <Field label="Container number">
+          <Input value={draft.containerNumber} onChange={(e) => setDraft({ ...draft, containerNumber: e.target.value })} placeholder="Optional for some appointment types" />
         </Field>
 
-        <Field label="Lane">
-          <Input value={draft.laneId} onChange={(e) => setDraft({ ...draft, laneId: e.target.value })} placeholder="optional" />
+        <Field label="Preferred time slot" hint="Local time — converted to UTC before submission.">
+          <Input type="datetime-local" value={draft.preferredTimeSlot} onChange={(e) => setDraft({ ...draft, preferredTimeSlot: e.target.value })} required />
         </Field>
 
-        <div className="grid-2">
-          <Field label="Truck company">
-            <Input value={draft.truckCompany} onChange={(e) => setDraft({ ...draft, truckCompany: e.target.value })} />
-          </Field>
-          <Field label="Plate number">
-            <Input value={draft.plateNumber} onChange={(e) => setDraft({ ...draft, plateNumber: e.target.value })} />
-          </Field>
-        </div>
-
-        <Field label="Driver">
-          <Input value={draft.driverName} onChange={(e) => setDraft({ ...draft, driverName: e.target.value })} />
+        <Field label="Gate lane">
+          <Input value={draft.gateLane} onChange={(e) => setDraft({ ...draft, gateLane: e.target.value })} placeholder="optional" />
         </Field>
 
         <div className="hstack">
-          <Button type="button" variant="ghost" disabled={previewLoading || !draft.containerNumber.trim()} onClick={handlePreview}>
+          <Button type="button" variant="ghost" disabled={previewLoading || !draft.preferredTimeSlot} onClick={handlePreview}>
             {previewLoading ? 'Checking…' : 'Check slot availability'}
           </Button>
         </div>
 
-        {previewError ? (
-          <span className="field-error" role="alert">{previewError}</span>
-        ) : preview ? (
-          <div className="panel" style={{ borderLeftColor: preview.eligible ? 'var(--color-ok)' : 'var(--color-danger)', borderLeftWidth: 3, borderLeftStyle: 'solid' }}>
+        {previewError ? <span className="field-error" role="alert">{previewError}</span> : null}
+        {preview ? (
+          <div className="panel" style={{ borderLeftColor: preview.available ? 'var(--color-ok)' : 'var(--color-danger)', borderLeftWidth: 3, borderLeftStyle: 'solid' }}>
             <dl className="meta">
-              <dt>Eligible</dt>
-              <dd>{preview.eligible ? 'Yes' : 'No'}</dd>
-              <dt>Available slots</dt>
-              <dd>{preview.availableSlots}</dd>
-              <dt>Earliest slot</dt>
-              <dd>{preview.earliestSlot ? formatDateTime(preview.earliestSlot) : '—'}</dd>
-              {preview.message ? (
-                <>
-                  <dt>Note</dt>
-                  <dd>{preview.message}</dd>
-                </>
-              ) : null}
+              <dt>Available</dt><dd>{preview.available ? 'Yes' : 'No'}</dd>
+              <dt>Available slots</dt><dd>{preview.availableSlots}</dd>
+              <dt>Suggested slot</dt><dd>{preview.suggestedSlot ? formatDateTime(preview.suggestedSlot) : '—'}</dd>
+              <dt>Confirmation</dt><dd>{preview.confirmationNumber ?? '—'}</dd>
+              <dt>Estimated cost</dt><dd>{preview.estimatedCost}</dd>
             </dl>
           </div>
         ) : null}
 
-        {bookError ? (
-          <span className="field-error" role="alert">{bookError}</span>
-        ) : null}
+        {bookError ? <span className="field-error" role="alert">{bookError}</span> : null}
 
         <div className="hstack">
-          <Button variant="primary" type="submit" disabled={busy || !draft.containerNumber.trim()}>
+          <Button variant="primary" type="submit" disabled={busy || !draft.truckingCompany.trim() || !draft.truckLicensePlate.trim() || !draft.preferredTimeSlot}>
             {busy ? 'Booking…' : 'Book appointment'}
           </Button>
           <Link className="btn btn-ghost" to="/gate">Back</Link>

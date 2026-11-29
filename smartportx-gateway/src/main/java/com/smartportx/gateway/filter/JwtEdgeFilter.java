@@ -137,22 +137,27 @@ public class JwtEdgeFilter implements GlobalFilter, Ordered {
                         monitoringNetworks);
     }
 
-    /** Longest matching role-route prefix, or {@code null} when the path is not role-gated. */
+    /**
+     * Longest matching role-route prefix. Unconfigured API paths receive an empty role
+     * list so new routes fail closed until an explicit authorization rule is added.
+     */
     private List<String> requiredRoles(String path) {
         List<SmartPortxGatewayProperties.RoleRoute> roleRoutes = properties.authorization().roleRoutes();
-        if (roleRoutes == null) {
-            return null;
-        }
         String best = null;
         List<String> bestRoles = null;
-        for (SmartPortxGatewayProperties.RoleRoute route : roleRoutes) {
-            String routePath = route.path();
-            if (path.equals(routePath) || (path.startsWith(routePath) && path.charAt(routePath.length()) == '/')) {
-                if (best == null || routePath.length() > best.length()) {
-                    best = routePath;
-                    bestRoles = route.roles();
+        if (roleRoutes != null) {
+            for (SmartPortxGatewayProperties.RoleRoute route : roleRoutes) {
+                String routePath = route.path();
+                if (path.equals(routePath) || (path.startsWith(routePath) && path.charAt(routePath.length()) == '/')) {
+                    if (best == null || routePath.length() > best.length()) {
+                        best = routePath;
+                        bestRoles = route.roles();
+                    }
                 }
             }
+        }
+        if (bestRoles == null && path.startsWith("/api/v1/")) {
+            return List.of();
         }
         return bestRoles;
     }

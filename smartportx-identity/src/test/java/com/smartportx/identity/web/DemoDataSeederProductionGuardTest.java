@@ -26,6 +26,19 @@ class DemoDataSeederProductionGuardTest {
     }
 
     @Test
+    void dockerProfileWithoutExplicitOptInDoesNotSeed() {
+        UserService userService = mock(UserService.class);
+        UserRepository users = mock(UserRepository.class);
+        MockEnvironment environment = new MockEnvironment();
+        environment.setActiveProfiles("docker");
+
+        SecurityProperties properties = new SecurityProperties(null, 12, 5, false);
+        new DemoDataSeeder(properties, userService, users, environment).run(null);
+
+        verifyNoInteractions(userService, users);
+    }
+
+    @Test
     void skipsSeedingWhenFlagDisabled() {
         UserService userService = mock(UserService.class);
         UserRepository users = mock(UserRepository.class);

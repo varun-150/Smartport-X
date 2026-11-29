@@ -2,16 +2,12 @@ package com.smartportx.container.event;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.smartportx.common.event.DomainEvent;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 
 import java.util.concurrent.atomic.AtomicLong;
 
 public final class RabbitEventTransport implements EventTransport {
-
-    private static final Logger LOG = LoggerFactory.getLogger(RabbitEventTransport.class);
 
     private final RabbitTemplate rabbitTemplate;
     private final String exchange;
@@ -36,7 +32,7 @@ public final class RabbitEventTransport implements EventTransport {
             });
             published.incrementAndGet();
         } catch (Exception ex) {
-            LOG.error("rabbit publish failed for {} ({}); event dropped", event.eventType(), ex.getMessage());
+            throw new IllegalStateException("Domain event publication failed", ex);
         }
     }
 

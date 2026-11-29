@@ -38,8 +38,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(() => {
+    const accessToken = tokenStore.getAccessToken()
     tokenStore.clear()
     setUser(null)
+    // Keep local logout immediate; the captured token authenticates server-side revocation.
+    if (accessToken) void authApi.logout(accessToken).catch(() => {
+      // Offline logout still clears this tab; server refresh expiry remains the fallback.
+    })
   }, [])
 
   const hasRole = useCallback(

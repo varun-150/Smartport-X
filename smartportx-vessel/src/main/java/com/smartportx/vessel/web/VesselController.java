@@ -60,7 +60,7 @@ public class VesselController {
     }
 
     @GetMapping("/vessels")
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessel:read')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessels.read')")
     public VesselDtos.ListResponse<VesselDtos.VesselResponse> listVessels() {
         List<VesselDtos.VesselResponse> items = vessels.list().stream()
                 .map(this::toResponse).collect(Collectors.toList());
@@ -68,7 +68,7 @@ public class VesselController {
     }
 
     @GetMapping("/vessels/{vesselId}")
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessel:read')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessels.read')")
     public VesselDtos.VesselDetailResponse getVessel(@PathVariable String vesselId) {
         UUID id = VesselIds.toUuid(vesselId, VesselIds.VESSEL_PREFIX);
         return toDetail(vessels.get(id));
@@ -95,7 +95,7 @@ public class VesselController {
 
     @PostMapping("/vessels/{vesselId}/schedules")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP','VESSEL_PLANNER')")
+    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP')")
     public VesselDtos.ScheduleResponse addSchedule(@PathVariable String vesselId,
                                                    @Valid @RequestBody VesselDtos.AddScheduleRequest req) {
         UUID id = VesselIds.toUuid(vesselId, VesselIds.VESSEL_PREFIX);
@@ -104,7 +104,7 @@ public class VesselController {
     }
 
     @GetMapping("/vessels/{vesselId}/schedules")
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessel:read')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessels.read')")
     public VesselDtos.ListResponse<VesselDtos.ScheduleResponse> listSchedules(@PathVariable String vesselId) {
         UUID id = VesselIds.toUuid(vesselId, VesselIds.VESSEL_PREFIX);
         List<VesselDtos.ScheduleResponse> items = schedules.byVessel(id).stream()
@@ -122,7 +122,7 @@ public class VesselController {
     }
 
     @GetMapping("/schedules/in-port")
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessel:read')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessels.read')")
     public VesselDtos.ListResponse<VesselDtos.ScheduleResponse> inPortSchedules() {
         List<VesselDtos.ScheduleResponse> items = schedules.inPort().stream()
                 .map(this::toSchedule).collect(Collectors.toList());
@@ -133,7 +133,7 @@ public class VesselController {
 
     @PostMapping("/vessels/{vesselId}/discharge-plans")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('ADMIN','VESSEL_PLANNER','TERMINAL_OP')")
+    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP')")
     public DischargeDtos.PlanResponse createDischargePlan(
             @PathVariable String vesselId,
             @Valid @RequestBody DischargeDtos.CreatePlanRequest req) {
@@ -150,7 +150,7 @@ public class VesselController {
     }
 
     @GetMapping("/vessels/{vesselId}/discharge-plans")
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessel:read')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessels.read')")
     public DischargeDtos.ListResponse<DischargeDtos.PlanResponse> listDischargePlans(@PathVariable String vesselId) {
         UUID id = VesselIds.toUuid(vesselId, VesselIds.VESSEL_PREFIX);
         List<DischargeDtos.PlanResponse> items = discharges.byVessel(id).stream()
@@ -159,7 +159,7 @@ public class VesselController {
     }
 
     @GetMapping("/discharge-plans/{planId}")
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessel:read')")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('vessels.read')")
     public DischargeDtos.PlanResponse getDischargePlan(@PathVariable String planId) {
         UUID id = VesselIds.toUuid(planId, VesselIds.PLAN_PREFIX);
         return toPlan(discharges.getPlan(id));

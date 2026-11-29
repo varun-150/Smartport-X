@@ -7,21 +7,22 @@ Full details in `.smartport/ARCHITECTURE-OVERVIEW.md` and `.smartport/ADR/ADR-00
 
 ## Summary
 
-**Architecture Style:** Service-Based Architecture (SBA) — 8 independently deployable services (D-015).
+**Architecture Style:** Service-Based Architecture (SBA) — 7 domain services + gateway + discovery = 9 independently deployable logical apps (D-015).
 
 **Services:**
-| # | Service | Port | Responsibility |
-|---|---|---|---|
-| 1 | Gateway | 8080 | Routing, JWT validation, rate limiting, CORS, WebSocket proxy |
-| 2 | Identity | 8081 | Login, refresh tokens, RBAC, session management |
-| 3 | Yard | 8082 | Stacking optimization, block/cell management, analytics |
-| 4 | Gate | 8083 | Truck processing, check-in/out, appointments |
-| 5 | Container | 8084 | Container registry, tracking, customs status |
-| 6 | Vessel | 8085 | Vessel calls, discharge/loading plans |
-| 7 | Integration | 8086 | EDIFACT (COPRAR/COARRI/CODECO/COPARN), IoT simulation, customs adapters |
-| 8 | Notification | 8087 | Real-time alerts (WebSocket/STOMP), email, SMS |
+| # | Service | Port | Type | Responsibility |
+|---|---|---|---|---|
+| 1 | Gateway | 8080 | Infrastructure | Routing, JWT validation, rate limiting, CORS, WebSocket proxy |
+| 2 | Eureka | 8761 | Infrastructure | Service discovery |
+| 3 | Identity | 8081 | Domain | Login, refresh tokens, RBAC, session management |
+| 4 | Yard | 8082 | Domain | Stacking optimization, block/cell management, analytics |
+| 5 | Gate | 8083 | Domain | Truck processing, check-in/out, appointments |
+| 6 | Container | 8084 | Domain | Container registry, tracking, customs status |
+| 7 | Vessel | 8085 | Domain | Vessel calls, discharge/loading plans |
+| 8 | Integration | 8086 | Domain | EDIFACT (COPRAR/COARRI/CODECO/COPARN), IoT simulation, customs adapters |
+| 9 | Notification | 8087 | Domain | Real-time alerts (WebSocket/STOMP), email, SMS |
 
-**Technology Stack (D-016):** Java 25 Temurin LTS · Spring Boot 3.x · PostgreSQL 17.11 (schema-per-service, 7 schemas / 33 tables) · RabbitMQ 3.13 (async events) · Spring Cloud Gateway · Netflix Eureka · Flyway 10.x · React 18+ TypeScript · Docker Compose v2.
+**Technology Stack (D-016):** Java 25 Temurin LTS · Spring Boot 3.x · PostgreSQL 17.11 (schema-per-service, 7 schemas / 31 application tables) · RabbitMQ 3.13 (async events) · Spring Cloud Gateway · Netflix Eureka · Flyway 10.x · React 18+ TypeScript · Docker Compose v2.
 
 **Communication (D-017):** REST (sync, 5s timeout) for critical transactional paths · RabbitMQ with CloudEvents envelope (async domain events) · WebSocket/STOMP (real-time dashboards). Hybrid pattern chosen to address eventual-consistency (F-003).
 

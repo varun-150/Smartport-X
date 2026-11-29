@@ -2,11 +2,11 @@
 
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { containerApi } from '../../api/containerApi'
-import { formatDateTime, formatNumber } from '../../lib/format'
+import { containerApi, type ContainerListView, type ContainerMovementView } from '../../api/containerApi'
+import { formatDateTime, formatWeight } from '../../lib/format'
 import { useAsync } from '../../lib/hooks'
 import type { ContainerResponse, ContainerStatus, ContainerType, ContainersQuery } from '../../types'
-import { Button, Field, Input, Pagination, Select, Table, type Column } from '../../ui/controls'
+import { Button, Field, Input, Select, Table, type Column } from '../../ui/controls'
 import { EmptyState, ErrorPanel, Kicker, Spinner } from '../../ui/primitives'
 import { ContainerStatusCell } from '../status'
 
@@ -66,7 +66,10 @@ export function ContainerDetailPage() {
       ) : error ? (
         <ErrorPanel error={error} onRetry={reload} />
       ) : data ? (
-        <ContainerDetailCard container={data} />
+        <>
+          <ContainerDetailCard container={data} />
+          <MovementHistory containerId={data.id} />
+        </>
       ) : (
         <EmptyState title="Container not found." hint={`No record for id ${containerId}.`} />
       )}
@@ -81,50 +84,80 @@ function ContainerDetailCard({ container }: { container: ContainerResponse }) {
         <h2 className="panel-title">{container.containerNumber}</h2>
       </div>
       <dl className="meta">
-        <dt>ISO / type</dt>
-        <dd>
-          {container.isoCode} · {container.type} · {container.sizeFeet}ft
-        </dd>
+        <dt>Type</dt>
+        <dd><span className="mono">{container.containerType}</span></dd>
         <dt>Owner</dt>
-        <dd>{container.owner}</dd>
+        <dd>{container.owner ?? '—'}</dd>
         <dt>Status</dt>
-        <dd>
-          <ContainerStatusCell status={container.status} />
-        </dd>
+        <dd><ContainerStatusCell status={container.status} /></dd>
         <dt>Weight</dt>
-        <dd>{formatNumber(container.weightKg)} kg</dd>
+        <dd>{formatWeight(container.weight)}</dd>
         <dt>Location</dt>
-        <dd>{container.location ?? '—'}</dd>
-        <dt>DG / restricted</dt>
-        <dd>
-          {container.dangerousGoods ? 'DG' : '—'} / {container.restricted ? 'restricted' : '—'}
-        </dd>
-        <dt>Temperature</dt>
-        <dd>{container.temperatureCelsius != null ? `${container.temperatureCelsius} °C` : '—'}</dd>
-        <dt>Movements</dt>
-        <dd>
-          {formatNumber(container.movementCount)} last{' '}
-          {container.lastMovementAt ? formatDateTime(container.lastMovementAt) : '—'}
-        </dd>
+        <dd>{container.currentLocation ?? '—'}</dd>
+        <dt>Dangerous goods</dt>
+        <dd>{container.dangerousGoods ? 'Yes' : 'No'}</dd>
+        <dt>Origin / destination</dt>
+        <dd>{container.originPort ?? '—'} / {container.destinationPort ?? '—'}</dd>
         <dt>Registered</dt>
         <dd>{formatDateTime(container.createdAt)}</dd>
+        <dt>Updated</dt>
+        <dd>{formatDateTime(container.updatedAt)}</dd>
       </dl>
     </div>
   )
 }
 
-const columns: Column<ContainerResponse>[] = [
-  { key: 'containerNumber', header: 'Container', accessor: (row) => <Link to={`/containers/${row.id}`} className="mono">{row.containerNumber}</Link> },
+const movementColumns: Column<ContainerMovementView>[] = [
+  { key: 'time', header: 'Time', accessor: (row) => formatDateTime(row.performedAt) },
   { key: 'type', header: 'Type', accessor: (row) => <span className="mono">{row.type}</span> },
+  {
+    key: 'route',
+    header: 'From → To',
+    accessor: (row) => `${row.fromLocation ?? '—'} → ${row.toLocation ?? '—'}`,
+  },
+  { key: 'operator', header: 'Operator', accessor: (row) => row.performedBy ?? '—' },
+  { key: 'notes', header: 'Reason', accessor: (row) => row.notes ?? '—' },
+]
+
+/** Review-3 feature: persisted container movement history, isolated from the detail fetch. */
+export function MovementHistory({ containerId }: { containerId: string }) {
+  const { data, error, loading, reload } = useAsync(
+    () => containerApi.movements(containerId),
+    [containerId],
+  )
+
+  return (
+    <section className="panel" aria-labelledby="movement-history-title">
+      <div className="panel-header">
+        <h2 className="panel-title" id="movement-history-title">Movement history</h2>
+        <span className="meta">Latest {data?.pagination.limit ?? 50} events</span>
+      </div>
+      {loading ? (
+        <Spinner label="Loading movement history" />
+      ) : error ? (
+        <ErrorPanel error={error} onRetry={reload} />
+      ) : (
+        <Table
+          columns={movementColumns}
+          rows={data?.data ?? []}
+          rowKey={(row) => row.id}
+          emptyMessage="No movements recorded for this container."
+        />
+      )}
+    </section>
+  )
+}
+
+const columns: Column<ContainerListView>[] = [
+  {
+    key: 'containerNumber',
+    header: 'Container',
+    accessor: (row) => <Link to={`/containers/${row.id}`} className="mono">{row.containerNumber}</Link>,
+  },
+  { key: 'type', header: 'Type', accessor: (row) => <span className="mono">{row.containerType}</span> },
   { key: 'owner', header: 'Owner', accessor: (row) => row.owner },
-  { key: 'weight', header: 'Weight', align: 'right', accessor: (row) => `${formatNumber(row.weightKg)} kg` },
-  { key: 'flags', header: 'Flags', accessor: (row) => (
-    <span className="mono">
-      {row.dangerousGoods ? 'DG' : ''}
-      {row.dangerousGoods && row.restricted ? ' · ' : ''}
-      {row.restricted ? 'RST' : ''}
-    </span>
-  ) },
+  { key: 'weight', header: 'Weight', align: 'right', accessor: (row) => formatWeight(row.weightKg) },
+  { key: 'flags', header: 'Flags', accessor: (row) => <span className="mono">{row.dangerousGoods ? 'DG' : '—'}</span> },
   { key: 'status', header: 'Status', accessor: (row) => <ContainerStatusCell status={row.status} /> },
   { key: 'updatedAt', header: 'Updated', accessor: (row) => formatDateTime(row.updatedAt) },
 ]
@@ -132,42 +165,31 @@ const columns: Column<ContainerResponse>[] = [
 export function ContainersPage() {
   const [draft, setDraft] = useState<FilterDraft>(EMPTY_DRAFT)
   const [applied, setApplied] = useState<FilterDraft>(EMPTY_DRAFT)
-  const [page, setPage] = useState(1)
-  // The service returns opaque cursors; keep the ones for previously viewed pages
-  // so the UI can offer both Next and Previous with a stable page number.
-  const [cursors, setCursors] = useState<Array<string | null>>([null])
+  const [cursor, setCursor] = useState<string | null>(null)
+  const [cursorHistory, setCursorHistory] = useState<Array<string | null>>([])
 
   const query: ContainersQuery = {
     ...(applied.status ? { status: applied.status } : {}),
     ...(applied.type ? { type: applied.type } : {}),
     ...(applied.owner.trim() ? { owner: applied.owner.trim() } : {}),
     ...(applied.dangerousGoods ? { hasDangerousGoods: true } : {}),
-    ...(cursors[page - 1] ? { cursor: cursors[page - 1]! } : {}),
+    ...(cursor ? { cursor } : {}),
     limit: PAGE_SIZE,
   }
 
-  const { data, error, loading, reload } = useAsync(() => containerApi.list(query), [page, applied, cursors])
+  const { data, error, loading, reload } = useAsync(() => containerApi.list(query), [applied, cursor])
 
   function applyFilters() {
-    setPage(1)
-    setCursors([null])
+    setCursor(null)
+    setCursorHistory([])
     setApplied(draft)
   }
 
   function resetFilters() {
     setDraft(EMPTY_DRAFT)
     setApplied(EMPTY_DRAFT)
-    setPage(1)
-    setCursors([null])
-  }
-
-  function goToPage(next: number) {
-    if (next > page && data?.pagination.nextCursor) {
-      setCursors([...cursors.slice(0, page), data.pagination.nextCursor])
-    } else if (next < page) {
-      setCursors(cursors.slice(0, Math.max(1, next)))
-    }
-    setPage(next)
+    setCursor(null)
+    setCursorHistory([])
   }
 
   return (
@@ -227,13 +249,33 @@ export function ContainersPage() {
             rowKey={(row) => row.id}
             emptyMessage={applied === EMPTY_DRAFT ? 'No containers registered yet.' : 'No containers match these filters.'}
           />
-          <Pagination
-            page={page}
-            pageSize={PAGE_SIZE}
-            totalCount={data.pagination.totalCount}
-            totalPages={Math.max(1, Math.ceil(data.pagination.totalCount / PAGE_SIZE))}
-            onPage={goToPage}
-          />
+          <div className="pagination">
+            <span className="mono-gap">{data.pagination.totalCount} total</span>
+            <Button
+              size="sm"
+              disabled={cursorHistory.length === 0}
+              aria-label="Previous page"
+              onClick={() => {
+                const prev = cursorHistory[cursorHistory.length - 1] ?? null
+                setCursorHistory((h) => h.slice(0, -1))
+                setCursor(prev)
+              }}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              disabled={!data.pagination.hasMore || !data.pagination.nextCursor}
+              aria-label="Next page"
+              onClick={() => {
+                if (!data.pagination.nextCursor) return
+                setCursorHistory((h) => [...h, cursor])
+                setCursor(data.pagination.nextCursor)
+              }}
+            >
+              Next
+            </Button>
+          </div>
         </>
       ) : (
         <EmptyState title="Nothing here yet." />

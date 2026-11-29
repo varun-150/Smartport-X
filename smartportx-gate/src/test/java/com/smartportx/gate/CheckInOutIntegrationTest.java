@@ -69,7 +69,7 @@ class CheckInOutIntegrationTest extends BaseGateIntegrationTest {
     private String checkIn(Appointment appointment, List<String> documents, String seal) throws Exception {
         return callJson(doPost("/api/v1/gate/check-in",
                 json(checkInRequest(appointment, documents, seal)), GateTestTokens.gateOperator())
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CHECKED_IN")))
                 .path("transactionId").asText();
     }
@@ -84,7 +84,7 @@ class CheckInOutIntegrationTest extends BaseGateIntegrationTest {
 
         doPost("/api/v1/gate/check-in", json(checkInRequest(appointment, DROP_OFF_DOCS, null)),
                 GateTestTokens.gateOperator())
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.transactionId", startsWith("txn-")))
                 .andExpect(jsonPath("$.gateLane").value("GATE-01"))
                 .andExpect(jsonPath("$.documents.length()").value(1))
@@ -106,7 +106,7 @@ class CheckInOutIntegrationTest extends BaseGateIntegrationTest {
 
         doPost("/api/v1/gate/check-in", json(checkInRequest(appointment, PICKUP_DOCS, "SEAL-1")),
                 GateTestTokens.gateOperator())
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.gateLane").value("GATE-01"))
                 .andExpect(jsonPath("$.instructions", org.hamcrest.Matchers.containsString("loading")));
 
@@ -242,7 +242,7 @@ class CheckInOutIntegrationTest extends BaseGateIntegrationTest {
 
         doPost("/api/v1/gate/check-in", json(checkInRequest(appointment, DROP_OFF_DOCS, null)),
                 GateTestTokens.gateOperator())
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CHECKED_IN"));
 
         GateDomainEvents.AppointmentRescheduledPayload payload = payloadOfType(
@@ -278,7 +278,7 @@ class CheckInOutIntegrationTest extends BaseGateIntegrationTest {
         String body = json(checkInRequest(appointment, DROP_OFF_DOCS, null));
 
         doPost("/api/v1/gate/check-in", body, GateTestTokens.gateOperator())
-                .andExpect(status().isCreated());
+                .andExpect(status().isOk());
         doPost("/api/v1/gate/check-in", body, GateTestTokens.gateOperator())
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("already_checked_in"));
@@ -311,7 +311,7 @@ class CheckInOutIntegrationTest extends BaseGateIntegrationTest {
         stubCustoms("CLEARED");
         doPost("/api/v1/gate/check-out", json(checkOutRequest(txn, appointment)),
                 GateTestTokens.gateOperator())
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CHECKED_OUT"))
                 .andExpect(jsonPath("$.eirNumber", startsWith("EIR-")));
 
@@ -337,7 +337,7 @@ class CheckInOutIntegrationTest extends BaseGateIntegrationTest {
         stubYard(false);
         doPost("/api/v1/gate/check-out", json(checkOutRequest(txn, appointment)),
                 GateTestTokens.gateOperator())
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.eirNumber", startsWith("EIR-")));
     }
 
@@ -443,7 +443,7 @@ class CheckInOutIntegrationTest extends BaseGateIntegrationTest {
         body.put("sealIntact", false);
         body.put("newSealNumber", "SEAL-REPLACED");
         doPost("/api/v1/gate/check-out", json(body), GateTestTokens.gateOperator())
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.eirNumber", startsWith("EIR-")));
     }
 

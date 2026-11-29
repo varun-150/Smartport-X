@@ -83,8 +83,13 @@ describe('formatWeight', () => {
 })
 
 describe('formatPercent', () => {
-  it('keeps one decimal', () => {
+  it('keeps one decimal for already-scaled values', () => {
     expect(formatPercent(23.5)).toBe('23.5%')
+  })
+
+  it('scales 0..1 ratios only when explicitly requested', () => {
+    expect(formatPercent(0.235, { ratio: true })).toBe('23.5%')
+    expect(formatPercent(0.235)).toBe('0.2%')
   })
 
   it('returns the em dash for null', () => {

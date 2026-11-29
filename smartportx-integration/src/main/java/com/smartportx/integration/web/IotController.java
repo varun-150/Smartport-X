@@ -29,7 +29,7 @@ public class IotController {
     }
 
     @PostMapping("/data")
-    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP') or hasAuthority('integration:write')")
+    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP') or hasAuthority('integration.write')")
     public ResponseEntity<IntegrationDtos.ReadingResponse> ingestReading(
             @Valid @RequestBody IntegrationDtos.IngestReadingRequest request) {
         IotIngestService.IngestResult result = ingest.ingestResult(new IotIngestService.ReadingInput(

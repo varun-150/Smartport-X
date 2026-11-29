@@ -95,7 +95,9 @@ public class AuthService {
         return new LoginResponse(access, refresh.token(), jwt.accessTokenTtlSeconds(), "Bearer", UserResponses.from(user));
     }
 
-    @Transactional
+    // Replay detection revokes the whole token family before throwing. That security
+    // state must commit even though the request answers 401.
+    @Transactional(noRollbackFor = CredentialsException.class)
     public RefreshResponse refresh(String rawRefreshToken, String sourceIp) {
         RefreshTokenService.RefreshResult result = refreshTokenService.rotate(rawRefreshToken);
         audit.log("REFRESH", result.user().getUsername(), sourceIp, "SUCCESS", "access token reissued");

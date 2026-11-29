@@ -2,38 +2,57 @@
 
 import type { ListResponse } from './api'
 
-export type VesselType =
-  | 'CONTAINER'
-  | 'BULK'
-  | 'TANKER'
-  | 'GENERAL'
-  | 'ROLL_ON_ROLL_OFF'
+// Values match vessel-service VesselType exactly (backend rejects display labels).
+export type VesselType = 'CONTAINER' | 'BULK' | 'TANKER' | 'GENERAL' | 'ROLL_ON_ROLL_OFF'
 
-export type VesselStatus = 'SCHEDULED' | 'IN_TRANSIT' | 'ARRIVED' | 'WORKING' | 'DEPARTED' | 'CANCELLED'
+export type VesselStatus =
+  | 'SCHEDULED'
+  | 'APPROACHING'
+  | 'ARRIVED'
+  | 'AT_BERTH'
+  | 'DEPARTED'
 
-export type ScheduleStatus = 'PLANNED' | 'CALLED' | 'BERTHED' | 'DEPARTED' | 'VOID'
+export type SchedulePriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL'
+
+export type ScheduleStatus = 'SCHEDULED' | 'ARRIVED' | 'AT_BERTH' | 'DEPARTED' | 'CANCELLED'
 
 export type DischargePlanStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED'
 
-export type DischargeContainerStatus = 'PLANNED' | 'DISCHARGED' | 'IN_TRANSIT' | 'STACKED' | 'MISROUTED'
+export type DischargeContainerStatus = 'PENDING' | 'DISCHARGED' | 'IN_TRANSIT' | 'STACKED' | 'MISROUTED'
 
 export interface RegisterVesselRequest {
-  vesselName: string
   imoNumber: string
+  vesselName: string
   vesselType: VesselType
-  capacityTeu: number
-  nationality?: string
+  lengthM: number
+  beamM: number
+  draftM: number
+  teuCapacity?: number
+  grossTonnage?: number
+  flag?: string
+  operator?: string
+  callSign?: string
 }
 
 export interface VesselResponse {
   id: string
-  vesselName: string
   imoNumber: string
+  vesselName: string
   vesselType: VesselType
-  capacityTeu: number
-  currentStatus: VesselStatus
-  registeredAt: string
+  lengthM: number
+  beamM: number
+  draftM: number
+  teuCapacity: number | null
+  grossTonnage: number | null
+  callSign: string | null
+  flag: string | null
+  operator: string | null
+  createdAt: string
   updatedAt: string
+}
+
+export interface VesselDetailResponse extends VesselResponse {
+  currentStatus: VesselStatus | null
 }
 
 export interface VesselSchedule {
@@ -41,24 +60,60 @@ export interface VesselSchedule {
   vesselId: string
   voyageNumber: string
   berthNumber: string
+  priority: SchedulePriority
+  status: ScheduleStatus
   eta: string
   etd: string
-  status: ScheduleStatus
+  portOfCall: string | null
+  nextPort: string | null
+  estimatedTeUs: number | null
+  actualTeUs: number | null
+  arrivedAt: string | null
+  departedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface DischargePlanProgress {
+  totalContainers: number
+  dischargedCount: number
+  inTransitCount: number
+  stackedCount: number
+  pendingCount: number
+  completionPercentage: number
+  estimatedCompletion: string | null
 }
 
 export interface DischargePlanContainer {
+  containerNumber: string
+  containerType: string
+  weightKg: number | null
+  vesselPosition: string
+  yardTarget: string | null
+  status: DischargeContainerStatus
+  actualYardPosition: string | null
+  dischargedAt: string | null
+  stackedAt: string | null
+  operator: string | null
+}
+
+export interface DischargePlanResponse {
   id: string
   vesselId: string
-  containerNumber: string
-  status: DischargeContainerStatus
-  targetBlockCode: string | null
-  stackedAt: string | null
+  voyageNumber: string
+  status: DischargePlanStatus
+  totalContainers: number
+  totalTeUs: number
+  estimatedDurationMinutes: number
+  createdAt: string
+  progress: DischargePlanProgress
+  containers: DischargePlanContainer[]
 }
 
 export interface VesselDetail {
-  vessel: VesselResponse
+  vessel: VesselDetailResponse
   schedules: VesselSchedule[]
-  dischargePlans: DischargePlanContainer[]
+  dischargePlans: DischargePlanResponse[]
 }
 
 export interface AddScheduleRequest {
@@ -66,7 +121,10 @@ export interface AddScheduleRequest {
   berthNumber: string
   eta: string
   etd: string
-  priority?: number
+  priority?: SchedulePriority
+  portOfCall?: string
+  nextPort?: string
+  estimatedTeUs?: number
 }
 
 export interface VesselQuery {

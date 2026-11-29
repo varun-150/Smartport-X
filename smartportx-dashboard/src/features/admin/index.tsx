@@ -7,11 +7,13 @@ import { formatDateTime } from '../../lib/format'
 import { useAsync } from '../../lib/hooks'
 import { getErrorMessage } from '../../lib/http'
 import type { RoleName, UserResponse, UserStatus } from '../../types'
-import { Button, Field, Input, Pagination, Select, Table, type Column } from '../../ui/controls'
+import { Button, Field, Input, Select, Table, type Column } from '../../ui/controls'
 import { EmptyState, ErrorPanel, Kicker, Spinner } from '../../ui/primitives'
 import { UserStatusCell } from '../status'
 
 const PAGE_SIZE = 20
+
+import { validateCreateUser } from './adminValidation'
 
 export const ROLE_LABEL: Record<RoleName, string> = {
   ADMIN: 'Admin',
@@ -31,12 +33,15 @@ export function UsersPage() {
   const [status, setStatus] = useState<UserStatus | ''>('')
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState<{ role?: RoleName; status?: UserStatus; search?: string }>({})
-  const [page, setPage] = useState(1)
+  const [cursor, setCursor] = useState<string | null>(null)
+  const [cursorHistory, setCursorHistory] = useState<Array<string | null>>([])
   const [reloadToken, setReloadToken] = useState(0)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [busyUserId, setBusyUserId] = useState<string | null>(null)
 
   const { data, error, loading, reload } = useAsync(
-    () => usersApi.list({ ...query, page, size: PAGE_SIZE }),
-    [query, page, reloadToken],
+    () => usersApi.list({ ...query, limit: PAGE_SIZE, ...(cursor ? { cursor } : {}) }),
+    [query, cursor, reloadToken],
   )
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
@@ -46,7 +51,8 @@ export function UsersPage() {
     if (status) next.status = status
     if (search.trim()) next.search = search.trim()
     setQuery(next)
-    setPage(1)
+    setCursor(null)
+    setCursorHistory([])
   }
 
   const columns: Column<UserResponse>[] = [
@@ -76,17 +82,21 @@ export function UsersPage() {
             <button
               className="btn btn-danger btn-sm"
               type="button"
+              disabled={busyUserId === row.id}
               onClick={async () => {
+                setBusyUserId(row.id)
+                setActionError(null)
                 try {
                   await usersApi.disable(row.id)
                   setReloadToken((n) => n + 1)
-                } catch {
-                  // Surface via a reload that will show the error if any
-                  setReloadToken((n) => n + 1)
+                } catch (err) {
+                  setActionError(getErrorMessage(err))
+                } finally {
+                  setBusyUserId(null)
                 }
               }}
             >
-              Disable
+              {busyUserId === row.id ? 'Disabling…' : 'Disable'}
             </button>
           ) : null}
         </div>
@@ -129,6 +139,7 @@ export function UsersPage() {
         <button className="btn btn-primary" type="submit">Apply</button>
       </form>
 
+      {actionError ? <div className="field-error" role="alert" style={{ marginBottom: 12 }}>{actionError}</div> : null}
       {loading ? (
         <Spinner label="Loading users" />
       ) : error ? (
@@ -141,13 +152,33 @@ export function UsersPage() {
             rowKey={(row) => row.id}
             emptyMessage="No users match the current filters."
           />
-          <Pagination
-            page={data.pagination.currentPage}
-            pageSize={data.pagination.pageSize}
-            totalCount={data.pagination.totalCount}
-            totalPages={data.pagination.totalPages}
-            onPage={(next) => setPage(next)}
-          />
+          <div className="pagination">
+            <span className="mono-gap">{data.pagination.totalCount} total</span>
+            <Button
+              size="sm"
+              disabled={cursorHistory.length === 0}
+              aria-label="Previous page"
+              onClick={() => {
+                const prev = cursorHistory[cursorHistory.length - 1] ?? null
+                setCursorHistory((h) => h.slice(0, -1))
+                setCursor(prev)
+              }}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              disabled={!data.pagination.hasMore || !data.pagination.nextCursor}
+              aria-label="Next page"
+              onClick={() => {
+                if (!data.pagination.nextCursor) return
+                setCursorHistory((h) => [...h, cursor])
+                setCursor(data.pagination.nextCursor)
+              }}
+            >
+              Next
+            </Button>
+          </div>
         </>
       ) : (
         <EmptyState title="Nothing here yet." />
@@ -170,15 +201,20 @@ export function CreateUserPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setBusy(true)
     setError(null)
+    const validationError = validateCreateUser(form)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+    setBusy(true)
     try {
       await usersApi.create({
         username: form.username.trim(),
+        email: form.email.trim(),
+        displayName: form.displayName.trim(),
         password: form.password,
         role: form.role,
-        ...(form.displayName.trim() ? { displayName: form.displayName.trim() } : {}),
-        ...(form.email.trim() ? { email: form.email.trim() } : {}),
       })
       navigate('/admin/users')
     } catch (err) {
@@ -195,17 +231,17 @@ export function CreateUserPage() {
       </div>
 
       <form className="vstack" onSubmit={submit} style={{ maxWidth: 520 }}>
-        <Field label="Username">
-          <Input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
+        <Field label="Username" hint="3-50 chars: letters, digits, underscore.">
+          <Input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required minLength={3} maxLength={50} pattern="[A-Za-z0-9_]+" />
         </Field>
-        <Field label="Display name">
-          <Input value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
+        <Field label="Display name" hint="2-100 characters.">
+          <Input value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} required minLength={2} maxLength={100} />
         </Field>
         <Field label="Email">
-          <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required maxLength={100} />
         </Field>
-        <Field label="Password" hint="Assigned on creation; the user can change it later.">
-          <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+        <Field label="Password" hint="8-128 chars with uppercase, digit, and special character.">
+          <Input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={8} maxLength={128} />
         </Field>
         <Field label="Role">
           <Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as RoleName })}>

@@ -1,7 +1,5 @@
 // Container contracts (container-service).
 
-import type { PageResponse } from './api'
-
 export type ContainerStatus =
   | 'REGISTERED'
   | 'AT_GATE'
@@ -24,33 +22,59 @@ export type MovementType =
 export interface ContainerResponse {
   id: string
   containerNumber: string
-  isoCode: string
-  type: ContainerType
-  sizeFeet: number
-  owner: string
-  weightKg: number
+  containerType: ContainerType | string
   status: ContainerStatus
-  location: string | null
+  owner: string | null
+  consignee: string | null
+  shipper: string | null
+  weight: number | null
+  tareWeight: number | null
+  maxPayload: number | null
+  sealNumber: string | null
+  billOfLading: string | null
+  originPort: string | null
+  destinationPort: string | null
+  expectedArrival: string | null
+  currentLocation: string | null
   dangerousGoods: boolean
-  restricted: boolean
-  temperatureCelsius: number | null
+  unNumber: string | null
+  properShippingName: string | null
+  hazardClass: string | null
+  packingGroup: string | null
+  flashPoint: string | null
+  emergencyContact: string | null
   createdAt: string
   updatedAt: string
-  movementCount: number
-  lastMovementAt: string | null
 }
 
 export interface ContainerMovement {
-  id: string
+  movementId: string
   containerId: string
   containerNumber: string
-  type: MovementType
-  fromLocation: string | null
-  toLocation: string | null
-  performedBy: string
-  performedAt: string
-  deviceId: string | null
-  notes: string | null
+  movementType: MovementType | string
+  from: string | null
+  to: string | null
+  timestamp: string | null
+  operator: string | null
+  reason: string | null
+  createdAt: string
+}
+
+export interface ContainerPagination {
+  nextCursor: string | null
+  hasMore: boolean
+  totalCount: number
+  limit: number
+}
+
+export interface ContainersPage {
+  pagination: ContainerPagination
+  data: ContainerResponse[]
+}
+
+export interface MovementsPage {
+  pagination: ContainerPagination
+  data: ContainerMovement[]
 }
 
 export interface ContainersQuery {
@@ -61,11 +85,6 @@ export interface ContainersQuery {
   location?: string
   createdAfter?: string
   createdBefore?: string
-  /** Cursor pagination is the container-service contract (limit + cursor). */
   cursor?: string
   limit?: number
-  page?: number
-  size?: number
 }
-
-export type ContainersPage = PageResponse<ContainerResponse>

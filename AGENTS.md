@@ -1,3 +1,15 @@
+# Workspace Instructions
+
+## SmartPort-X maintenance scope
+
+- **FACT:** This workspace also contains SmartPort-X: seven domain services (`identity`, `container`, `yard`, `gate`, `vessel`, `integration`, `notification`), gateway, Eureka and dashboard. Source: `pom.xml`, `docker-compose.yml`.
+- **DESIGN PROPOSAL:** For explicitly requested SmartPort-X maintenance, use its existing `.smartport/` architecture and `smartportx-*` modules. HarborFlow research gates below apply to HarborFlow, not maintenance of SmartPort-X. Never rename or merge the projects.
+- **DESIGN PROPOSAL:** Inspect Git status and remote branches first; preserve existing changes. Never automatically merge, commit, push, deploy, delete data, or remove volumes.
+- **FACT:** Backend verification is `mvn -B -ntp verify` (Java 25); dashboard verification is `npm ci`, `npm run lint`, `npm test`, `npm run build` in `smartportx-dashboard`. Windows may require `npm.cmd`. Sources: `pom.xml`, `smartportx-dashboard/package.json`, `.github/workflows/ci.yml`.
+- **DESIGN PROPOSAL:** Run database-backed tests against an isolated PostgreSQL instance using `TEST_DB_HOST`, never the live/demo database. Tests may mutate or clear data. Use the existing Maven Docker image if host Java/Maven is unavailable.
+- **DESIGN PROPOSAL:** Preserve RS256/JWKS architecture, service-side authorization, and production keystore fail-closed behavior. Never print `.env` contents, passwords, access/refresh tokens or private keys. Do not log raw untrusted payloads.
+- **DESIGN PROPOSAL:** Make narrow changes with targeted regression tests, then full verification. Record exact results and runtime limitations in new dated evidence; configuration alone does not prove runtime success.
+
 # HarborFlow — Project Instructions (AGENTS.md)
 
 ## Project Identity

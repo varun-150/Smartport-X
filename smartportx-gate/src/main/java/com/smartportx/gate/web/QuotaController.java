@@ -5,7 +5,6 @@ import com.smartportx.gate.domain.AppointmentQuota;
 import com.smartportx.gate.service.QuotaService;
 import com.smartportx.gate.support.GateIds;
 import com.smartportx.gate.web.dto.QuotaDtos;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -42,7 +41,7 @@ public class QuotaController {
     }
 
     @PostMapping("/{quotaId}/adjust")
-    @PreAuthorize("hasAnyRole('GATE_SUPERVISOR','ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<QuotaDtos.AdjustQuotaResponse> adjust(
             @PathVariable String quotaId,
             @RequestBody QuotaDtos.AdjustQuotaRequest request,
@@ -50,11 +49,13 @@ public class QuotaController {
         if (request.newMaxAppointments() == null || request.newMaxAppointments() < 0) {
             throw new ApiException(422, "invalid_quota_cap", "newMaxAppointments is required and cannot be negative");
         }
-        UUID adjustedBy = request.adjustedBy() != null ? request.adjustedBy() : operatorId(authentication);
+        // Attribution comes from the authenticated JWT only; a client-supplied
+        // adjustedBy value must never be trusted for the audit record.
+        UUID adjustedBy = operatorId(authentication);
         AppointmentQuota quota = quotas.adjust(GateIds.toUuid(quotaId, GateIds.QUOTA_PREFIX),
                 request.newMaxAppointments(), adjustedBy, request.reason());
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new QuotaDtos.AdjustQuotaResponse(QuotaDtos.QuotaResponse.from(quota)));
+        return ResponseEntity.ok(
+                new QuotaDtos.AdjustQuotaResponse(QuotaDtos.QuotaResponse.from(quota)));
     }
 
     private UUID operatorId(Authentication authentication) {

@@ -1,5 +1,9 @@
 name: CI
 
+concurrency:
+  group: smartportx-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [master, main]
@@ -39,6 +43,9 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Build and test
+        env:
+          TEST_DB_HOST: localhost
+          TEST_DB_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD || 'postgres' }}
         run: mvn -B clean verify
       - name: Upload test reports
         if: always()
@@ -50,7 +57,7 @@ jobs:
             **/target/failsafe-reports/*.xml
 
   dashboard:
-    name: Dashboard lint & build
+    name: Dashboard lint, build & E2E tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,15 +69,146 @@ jobs:
       - name: Install
         working-directory: smartportx-dashboard
         run: npm ci
+      - name: Install Playwright browsers
+        working-directory: smartportx-dashboard
+        run: npx playwright install --with-deps chromium
       - name: Lint
         working-directory: smartportx-dashboard
         run: npm run lint
-      - name: Test
+      - name: Test (unit)
         working-directory: smartportx-dashboard
         run: npm test
       - name: Build
         working-directory: smartportx-dashboard
         run: npm run build
+      - name: Start backend services (Docker Compose)
+        run: |
+          # Create a CI .env with throwaway credentials (compose uses ${VAR:?} guards).
+          # E2E tests use the same demo users seeded by the identity service.
+          cat > .env <<'EOF'
+          SPRING_PROFILES_ACTIVE=docker
+          POSTGRES_DB=smartportx
+          POSTGRES_USER=smartportx
+          POSTGRES_PORT=5432
+          DB_PASSWORD=ci_test_password
+          APP_ROLE=smartportx_app
+          APP_ROLE_PASSWORD=ci_test_app_password
+          DATABASE_USERNAME=smartportx_app
+          RABBITMQ_USERNAME=smartportx_ci
+          RABBITMQ_PASSWORD=ci_broker_only
+          DASHBOARD_PORT=3100
+          GRAFANA_PASSWORD=ci_admin
+          SMARTPORTX_EUREKA_SECURITY_USERNAME=admin
+          SMARTPORTX_EUREKA_SECURITY_PASSWORD=admin
+          SMARTPORTX_WEBSOCKET_ALLOWED_ORIGINS=http://localhost:3100,http://127.0.0.1:3100
+          SEED_DEMO_USERS=true
+          EOF
+          docker compose -f docker-compose.yml up -d --wait --wait-timeout 600 postgres rabbitmq rabbitmq-topology eureka gateway identity yard gate container vessel integration notification
+      - name: E2E tests (Playwright)
+        working-directory: smartportx-dashboard
+        env:
+          QA_API_URL: http://localhost:8080
+          QA_ADMIN_USER: admin
+          QA_ADMIN_PASS: Admin@12345
+          QA_VIEWER_USER: viewer
+          QA_VIEWER_PASS: View@12345
+        run: npm run test:e2e
+
+  docker-validation:
+    name: Docker Compose config & image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Build all Compose images
+        run: docker compose --parallel 1 build
+      - name: Start stack and verify service health
+        run: |
+          docker compose up -d
+          healthy=0
+          for _ in {1..60}; do
+            if curl -fsS http://localhost:8081/actuator/health >/dev/null \
+              && curl -fsS http://localhost:8082/actuator/health >/dev/null \
+              && curl -fsS http://localhost:8083/actuator/health >/dev/null \
+              && curl -fsS http://localhost:8084/actuator/health >/dev/null \
+              && curl -fsS http://localhost:8085/actuator/health >/dev/null \
+              && curl -fsS http://localhost:8086/actuator/health >/dev/null \
+              && curl -fsS http://localhost:8087/actuator/health >/dev/null \
+              && curl -fsS http://localhost:8080/actuator/health >/dev/null \
+              && curl -fsS http://localhost:8761/actuator/health >/dev/null \
+              && curl -fsS http://localhost:3000 >/dev/null; then
+              healthy=1
+              break
+            fi
+            sleep 10
+          done
+          if [ "$healthy" -ne 1 ]; then
+            docker compose ps
+            docker compose logs --no-color --tail=150
+            exit 1
+          fi
+      - name: Verify Eureka service registrations
+        run: |
+          registry_ready=0
+          for _ in {1..30}; do
+            registry=$(curl -fsS -H "Accept: application/json" http://localhost:8761/eureka/apps || true)
+            if [ -n "$registry" ]; then
+              registered=$(printf '%s' "$registry" | jq -r '.applications.application[]?.name')
+              missing=0
+              for app in SMARTPORTX-IDENTITY SMARTPORTX-CONTAINER SMARTPORTX-YARD SMARTPORTX-GATE SMARTPORTX-VESSEL SMARTPORTX-INTEGRATION SMARTPORTX-NOTIFICATION SMARTPORTX-GATEWAY; do
+                if ! printf '%s\n' "$registered" | grep -Fxq "$app"; then
+                  missing=1
+                  break
+                fi
+              done
+              if [ "$missing" -eq 0 ]; then
+                echo "Eureka registered services:"
+                printf '%s\n' "$registered"
+                registry_ready=1
+                break
+              fi
+            fi
+            sleep 2
+          done
+          if [ "$registry_ready" -ne 1 ]; then
+            echo "Eureka registry did not contain all eight application services"
+            printf '%s\n' "$registry" | jq -r '.applications.application[]?.name' || true
+            docker compose logs --no-color --tail=150 eureka
+            exit 1
+          fi
+      - name: Verify RabbitMQ application user and notification queue
+        run: |
+          docker compose exec -T rabbitmq rabbitmqctl list_users | grep -q 'smartportx_app'
+          docker compose exec -T rabbitmq rabbitmqctl list_queues name | grep -q 'notification.domain-events'
+          docker compose exec -T rabbitmq rabbitmqctl list_queues name | grep -q 'notification.domain-events.dlq'
+          docker compose exec -T rabbitmq rabbitmqctl list_bindings source_name destination_name routing_key | awk '$1 == "smartportx.domain-events" && $2 == "notification.domain-events" && $3 == "#" { found=1 } END { exit !found }'
+      - name: Verify rejected event reaches Notification DLQ
+        run: |
+          docker compose exec -T rabbitmq rabbitmqadmin -u smartportx_admin -p smartportx_admin_local_change_me publish exchange=smartportx.domain-events routing_key=container.ContainerRegistered payload='not-json'
+          dead_lettered=0
+          for _ in {1..15}; do
+            count=$(docker compose exec -T rabbitmq rabbitmqctl list_queues name messages_ready | awk '$1 == "notification.domain-events.dlq" { print $2 }')
+            if [ "${count:-0}" -ge 1 ]; then
+              dead_lettered=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$dead_lettered" -ne 1 ]; then
+            echo "Notification queue consumers:"
+            docker compose exec -T rabbitmq rabbitmqctl list_consumers
+            echo "RabbitMQ queue arguments and counters:"
+            docker compose exec -T rabbitmq rabbitmqctl list_queues name messages_ready messages_unacknowledged arguments
+            echo "RabbitMQ bindings:"
+            docker compose exec -T rabbitmq rabbitmqctl list_bindings source_name destination_name routing_key
+            echo "Notification service logs:"
+            docker compose logs --no-color --tail=200 notification
+            exit 1
+          fi
+      - name: Stop test stack
+        if: always()
+        run: docker compose down
 
   dependency-scan:
     name: Backend SCA (OWASP Dependency-Check)

@@ -8,10 +8,11 @@ import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ContainersPage, ContainerDetailPage } from '../features/containers'
 import { YardPage, YardEquipmentPage } from '../features/yard'
 import { GatePage, BookAppointmentPage } from '../features/gate'
-import { VesselsPage, VesselDetailPage } from '../features/vessels'
+import { VesselsPage, VesselDetailPage, RegisterVesselPage } from '../features/vessels'
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
 import { TestimonialsPage } from '../features/testimonials/TestimonialsPage'
 import { UsersPage, CreateUserPage, EditUserPage } from '../features/admin'
+import { QuotasPage } from '../features/admin/QuotasPage'
 import { SystemPage } from '../features/system/SystemPage'
 import { NotFoundPage, ForbiddenPage } from '../features/errors'
 
@@ -33,6 +34,10 @@ export function App() {
           <Route path="gate" element={<GatePage />} />
           <Route path="gate/book" element={<BookAppointmentPage />} />
           <Route path="vessels" element={<VesselsPage />} />
+          <Route
+            path="vessels/new"
+            element={<RequireRoles roles={['ADMIN', 'TERMINAL_OP']}><RegisterVesselPage /></RequireRoles>}
+          />
           <Route path="vessels/:vesselId" element={<VesselDetailPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="testimonials" element={<TestimonialsPage />} />
@@ -42,6 +47,7 @@ export function App() {
             <Route path="admin/users" element={<UsersPage />} />
             <Route path="admin/users/new" element={<CreateUserPage />} />
             <Route path="admin/users/:userId/edit" element={<EditUserPage />} />
+            <Route path="admin/quotas" element={<QuotasPage />} />
           </Route>
 
           {/* System page — service health (all roles can view read-only status) */}

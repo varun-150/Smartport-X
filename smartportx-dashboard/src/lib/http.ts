@@ -11,6 +11,7 @@ import axios, { AxiosError, AxiosHeaders, type AxiosInstance, type AxiosRequestC
 import { env } from '../config/env'
 import { ApiError, type Problem } from '../types/api'
 import { tokenStore } from './token'
+import type { RefreshResponse } from '../types/auth'
 
 export const UNAUTHORIZED_EVENT = 'smartportx:unauthorized'
 
@@ -75,9 +76,11 @@ async function performRefresh(): Promise<boolean> {
       { refreshToken },
       { timeout: env.requestTimeoutMs },
     )
-    const data = resp.data as { accessToken: string; expiresIn: number }
-    if (!data.accessToken) return false
-    tokenStore.save(data.accessToken, refreshToken)
+    const data = resp.data as RefreshResponse
+    if (!data.accessToken || !data.refreshToken) return false
+    // A completed refresh must not restore a session that was signed out or replaced.
+    if (tokenStore.getRefreshToken() !== refreshToken) return false
+    tokenStore.save(data.accessToken, data.refreshToken)
     return true
   } catch {
     return false
@@ -123,19 +126,14 @@ instance.interceptors.response.use(
       const ok = await refreshOnce()
       if (ok) {
         config._retried = true
-        const retryInstance = axios.create({ baseURL: env.apiBaseUrl })
-        const tok = tokenStore.getAccessToken()
-        if (tok) retryInstance.defaults.headers.common.Authorization = `Bearer ${tok}`
-        try {
-          return await retryInstance.request(config)
-        } catch (retryError) {
-          return Promise.reject(mapError(retryError as AxiosError))
-        }
+        // The request interceptor replaces the original request's expired Bearer header.
+        return instance.request(config)
       }
       fireUnauthorized()
       return Promise.reject(new ApiError(401, 'Unauthorized', 'Session expired. Please sign in again.'))
     }
 
+    if (status === 401 && config?._retried) fireUnauthorized()
     return Promise.reject(mapError(error))
   },
 )

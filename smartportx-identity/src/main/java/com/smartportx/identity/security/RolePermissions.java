@@ -11,10 +11,13 @@ public final class RolePermissions {
             "vessels.read", "vessels.write",
             "yards.read", "yards.write",
             "gates.read", "gates.write",
+            "integration.read", "integration.write",
             "reports.read");
 
     private static final List<String> TERMINAL_OP = List.of(
             "vessels.read", "vessels.write",
+            "gates.read", "gates.write",
+            "integration.read", "integration.write",
             "cargo.read", "cargo.write");
 
     private static final List<String> YARD_MANAGER = List.of(

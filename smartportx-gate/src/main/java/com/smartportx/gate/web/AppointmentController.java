@@ -78,7 +78,7 @@ public class AppointmentController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('GATE_OPERATOR','GATE_SUPERVISOR','ADMIN','TERMINAL_OP')")
+    @PreAuthorize("hasAnyRole('GATE_OPERATOR','ADMIN','TERMINAL_OP')")
     public ResponseEntity<AppointmentDtos.AppointmentResponse> book(
             @RequestBody AppointmentDtos.BookAppointmentRequest request) {
         Appointment appointment = bookings.book(toBookCommand(request));
@@ -98,7 +98,7 @@ public class AppointmentController {
     }
 
     @PostMapping("/{appointmentId}/confirm")
-    @PreAuthorize("hasAnyRole('GATE_OPERATOR','GATE_SUPERVISOR','ADMIN','TERMINAL_OP')")
+    @PreAuthorize("hasAnyRole('GATE_OPERATOR','ADMIN','TERMINAL_OP')")
     public AppointmentDtos.AppointmentResponse confirm(@PathVariable String appointmentId,
                                                        @RequestBody(required = false)
                                                        AppointmentDtos.ConfirmAppointmentRequest request) {
@@ -108,7 +108,7 @@ public class AppointmentController {
     }
 
     @PostMapping("/{appointmentId}/cancel")
-    @PreAuthorize("hasAnyRole('GATE_OPERATOR','GATE_SUPERVISOR','ADMIN','TERMINAL_OP')")
+    @PreAuthorize("hasAnyRole('GATE_OPERATOR','ADMIN','TERMINAL_OP')")
     public AppointmentDtos.AppointmentResponse cancel(@PathVariable String appointmentId,
                                                       @RequestBody(required = false)
                                                       AppointmentDtos.CancelAppointmentRequest request) {
@@ -119,7 +119,7 @@ public class AppointmentController {
     }
 
     @PutMapping("/{appointmentId}")
-    @PreAuthorize("hasAnyRole('GATE_OPERATOR','GATE_SUPERVISOR','ADMIN','TERMINAL_OP')")
+    @PreAuthorize("hasAnyRole('GATE_OPERATOR','ADMIN','TERMINAL_OP')")
     public AppointmentDtos.AppointmentResponse update(@PathVariable String appointmentId,
                                                       @RequestBody AppointmentDtos.UpdateAppointmentRequest request) {
         Appointment appointment = bookings.update(

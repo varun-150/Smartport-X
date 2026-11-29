@@ -35,7 +35,7 @@ echo "[init-databases] target db=${POSTGRES_DB} user=${POSTGRES_USER} (schemas: 
 
 # -- 1. Ensure the target database exists -------------------------------------
 if psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$BOOTSTRAP_DB" \
-  -tAc "SELECT 1 FROM pg_database WHERE datname = '${POSTGRES_DB}'" | grep -q 1; then
+  -v target_db="$POSTGRES_DB" -tA <<<"SELECT 1 FROM pg_database WHERE datname = :'target_db';" | grep -q 1; then
   echo "[init-databases] database '${POSTGRES_DB}' already exists (ok)"
 else
   createdb --username "$POSTGRES_USER" "$POSTGRES_DB"
@@ -43,30 +43,25 @@ else
 fi
 
 # -- 2. Dev application role (own data user for local runs; safe to rerun) ----
-case "$APP_ROLE" in
-  ''|[a-z_][a-z0-9_]*) : ;; # ok (unquoted identifier-safe)
-  *) echo "[init-databases] ERROR: APP_ROLE must match ^[a-z_][a-z0-9_]*\$" >&2; exit 1 ;;
-esac
+if [[ ! "$APP_ROLE" =~ ^[a-z_][a-z0-9_]*$ ]]; then
+  echo '[init-databases] ERROR: APP_ROLE must match ^[a-z_][a-z0-9_]*$' >&2
+  exit 1
+fi
 
-# (psql does not interpolate :vars inside dollar-quoted bodies, so bash expands here.)
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<EOSQL
-DO \$\$
-BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${APP_ROLE}') THEN
-        EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L', '${APP_ROLE}', '${APP_ROLE_PASSWORD}');
-        RAISE NOTICE 'role % created', '${APP_ROLE}';
-    ELSE
-        RAISE NOTICE 'role % already exists', '${APP_ROLE}';
-    END IF;
-END
-\$\$;
+# Quote values through psql, then quote the generated identifier and password in SQL.
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+  -v app_role="$APP_ROLE" -v app_password="$APP_ROLE_PASSWORD" <<'EOSQL'
+SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'app_role', :'app_password')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'app_role')
+\gexec
 EOSQL
 
 # Flyway migrations start with `CREATE SCHEMA IF NOT EXISTS <schema>`. PostgreSQL
 # checks the database-level CREATE privilege before it notices the schema already
 # exists, so the app role needs this one privilege. It is still not a superuser.
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
-  -c "GRANT CREATE ON DATABASE ${POSTGRES_DB} TO ${APP_ROLE};" >/dev/null
+  -v target_db="$POSTGRES_DB" -v app_role="$APP_ROLE" \
+  <<< 'GRANT CREATE ON DATABASE :"target_db" TO :"app_role";' >/dev/null
 echo "[init-databases] database CREATE granted to app role"
 
 # -- 3. Schema-per-service (idempotent) ----------------------------------------

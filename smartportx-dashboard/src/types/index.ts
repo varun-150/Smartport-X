@@ -24,15 +24,21 @@ export type {
 
 export type {
   ContainerMovement,
+  ContainerPagination,
   ContainerResponse,
   ContainersPage,
   ContainersQuery,
   ContainerStatus,
   ContainerType,
   MovementType,
+  MovementsPage,
 } from './container'
 
 export type {
+  AdjustQuotaRequest,
+  AdjustQuotaResponse,
+  AppointmentListResponse,
+  AppointmentPagination,
   AppointmentQuery,
   AppointmentResponse,
   AppointmentStatus,
@@ -42,6 +48,8 @@ export type {
   ConfirmAppointmentRequest,
   PreviewAppointmentRequest,
   PreviewAppointmentResponse,
+  QuotaListResponse,
+  QuotaResponse,
   UpdateAppointmentRequest,
 } from './gate'
 
@@ -66,10 +74,14 @@ export type {
   AddScheduleRequest,
   DischargeContainerStatus,
   DischargePlanContainer,
+  DischargePlanProgress,
+  DischargePlanResponse,
   DischargePlanStatus,
   RegisterVesselRequest,
+  SchedulePriority,
   ScheduleStatus,
   VesselDetail,
+  VesselDetailResponse,
   VesselQuery,
   VesselResponse,
   VesselSchedule,

@@ -32,7 +32,7 @@ public class EdifactController {
     }
 
     @PostMapping("/parse")
-    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP') or hasAuthority('integration:write')")
+    @PreAuthorize("hasAnyRole('ADMIN','TERMINAL_OP') or hasAuthority('integration.write')")
     public ResponseEntity<IntegrationDtos.ParseResponse> parse(
             @Valid @RequestBody IntegrationDtos.ParseRequest request) {
         EdifactMessage message = ingest.ingest(request.messageType(), request.rawMessage());
@@ -41,7 +41,7 @@ public class EdifactController {
     }
 
     @GetMapping("/messages/{messageId}")
-    @PreAuthorize("isAuthenticated() or hasAuthority('integration:read')")
+    @PreAuthorize("isAuthenticated() or hasAuthority('integration.read')")
     public ResponseEntity<IntegrationDtos.ParseResponse> getMessage(@PathVariable String messageId) {
         UUID id = IntegrationIds.toUuid(messageId, IntegrationIds.MESSAGE_PREFIX);
         EdifactMessage message = ingest.findMessage(id);

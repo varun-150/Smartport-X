@@ -137,7 +137,7 @@ class VesselRegistryIntegrationTest extends BaseVesselIntegrationTest {
         String body = scheduleBody();
 
         JsonNode schedule = callJson(doPost("/api/v1/vessels/" + vesselId + "/schedules", body,
-                VesselTestTokens.vesselPlanner()));
+                VesselTestTokens.terminalOp()));
         assertThat(schedule.get("id").asText()).startsWith("sch-");
         String scheduleId = schedule.get("id").asText();
         assertThat(schedule.get("status").asText()).isEqualTo("SCHEDULED");
@@ -155,7 +155,7 @@ class VesselRegistryIntegrationTest extends BaseVesselIntegrationTest {
     void scheduleStartTransitionsSkippingArrivedAreAllowed() throws Exception {
         String vesselId = makeVesselId();
         JsonNode schedule = callJson(doPost("/api/v1/vessels/" + vesselId + "/schedules",
-                scheduleBody(), VesselTestTokens.vesselPlanner()));
+                scheduleBody(), VesselTestTokens.terminalOp()));
         String scheduleId = schedule.get("id").asText();
 
         // SCHEDULED -> IN_TRANSIT is valid
@@ -170,7 +170,7 @@ class VesselRegistryIntegrationTest extends BaseVesselIntegrationTest {
     void terminalScheduleCannotChangeStatus() throws Exception {
         String vesselId = makeVesselId();
         JsonNode schedule = callJson(doPost("/api/v1/vessels/" + vesselId + "/schedules",
-                scheduleBody(), VesselTestTokens.vesselPlanner()));
+                scheduleBody(), VesselTestTokens.terminalOp()));
         String scheduleId = schedule.get("id").asText();
 
         doPatch("/api/v1/schedules/" + scheduleId + "/status",
@@ -189,7 +189,7 @@ class VesselRegistryIntegrationTest extends BaseVesselIntegrationTest {
     void inPortListsArrivedAndWorking() throws Exception {
         String vesselId = makeVesselId();
         JsonNode schedule = callJson(doPost("/api/v1/vessels/" + vesselId + "/schedules",
-                scheduleBody(), VesselTestTokens.vesselPlanner()));
+                scheduleBody(), VesselTestTokens.terminalOp()));
         String scheduleId = schedule.get("id").asText();
         doPatch("/api/v1/schedules/" + scheduleId + "/status",
                 json(new java.util.LinkedHashMap<>() {{ put("status", "ARRIVED"); }}),
@@ -204,7 +204,7 @@ class VesselRegistryIntegrationTest extends BaseVesselIntegrationTest {
     void scheduleRejectsEtdBeforeEta() throws Exception {
         String vesselId = makeVesselId();
         String bad = scheduleBody().replace("2026-06-06T00:00:00Z", "2026-06-04T00:00:00Z");
-        doPost("/api/v1/vessels/" + vesselId + "/schedules", bad, VesselTestTokens.vesselPlanner())
+        doPost("/api/v1/vessels/" + vesselId + "/schedules", bad, VesselTestTokens.terminalOp())
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("invalid_schedule"));
     }

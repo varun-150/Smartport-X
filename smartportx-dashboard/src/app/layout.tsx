@@ -4,7 +4,6 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { type ReactNode } from 'react'
 import { useAuth } from '../lib/auth'
 import { useRealtime } from '../lib/realtime'
-import { tokenStore } from '../lib/token'
 import {
   IconBox,
   IconSignOut,
@@ -34,7 +33,8 @@ const NAV: NavEntry[] = [
   { to: '/vessels', label: 'Vessels', icon: <IconVessel size={16} />, match: (p) => p.startsWith('/vessels') },
   { to: '/notifications', label: 'Alerts', icon: <IconBell size={16} />, match: (p) => p.startsWith('/notifications') },
   { to: '/testimonials', label: 'Testimonials', icon: <IconQuote size={16} />, match: (p) => p.startsWith('/testimonials') },
-  { to: '/admin/users', label: 'Users', icon: <IconUsers size={16} />, roles: ['ADMIN'], match: (p) => p.startsWith('/admin') },
+  { to: '/admin/users', label: 'Users', icon: <IconUsers size={16} />, roles: ['ADMIN'], match: (p) => p.startsWith('/admin/users') },
+  { to: '/admin/quotas', label: 'Quotas', icon: <IconGate size={16} />, roles: ['ADMIN'], match: (p) => p.startsWith('/admin/quotas') },
   { to: '/system', label: 'System', icon: <IconSystem size={16} />, match: (p) => p.startsWith('/system') },
 ]
 
@@ -46,6 +46,7 @@ const PAGE_TITLES: Array<{ prefix: string; title: string; kicker: string }> = [
   { prefix: '/vessels', title: 'Vessel Movements', kicker: 'Vessels' },
   { prefix: '/notifications', title: 'Notifications', kicker: 'Alerts' },
   { prefix: '/testimonials', title: 'Customer Testimonials', kicker: 'Testimonials' },
+  { prefix: '/admin/quotas', title: 'Gate Quotas', kicker: 'Admin' },
   { prefix: '/admin', title: 'User Administration', kicker: 'Admin' },
   { prefix: '/system', title: 'System Health', kicker: 'System' },
 ]
@@ -82,7 +83,7 @@ function ConnectionChip() {
 
 export function AppLayout() {
   const { pathname } = useLocation()
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const header = pageHeader(pathname)
   const visibleNav = NAV.filter((n) => !n.roles || (user?.role && n.roles.includes(user.role)))
 
@@ -123,10 +124,7 @@ export function AppLayout() {
           type="button"
           className="btn btn-ghost btn-sm"
           aria-label="Sign out"
-          onClick={() => {
-            tokenStore.clear()
-            window.location.assign('/login')
-          }}
+          onClick={logout}
         >
           <IconSignOut size={15} />
           Sign out

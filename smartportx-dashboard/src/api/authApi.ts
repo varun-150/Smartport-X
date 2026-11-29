@@ -1,6 +1,6 @@
 // Auth API client — paths verified against auth-service controllers.
 
-import { del, get, patch, post, put } from '../lib/http'
+import { del, get, patch, post, put, request } from '../lib/http'
 import type {
   ChangePasswordRequest,
   CreateUserRequest,
@@ -19,6 +19,12 @@ export const authApi = {
   refresh: (refreshToken: string) =>
     post<RefreshResponse>('/v1/auth/refresh', { refreshToken }),
 
+  logout: (accessToken: string) => request<void>({
+    method: 'POST',
+    url: '/v1/auth/logout',
+    headers: { Authorization: `Bearer ${accessToken}` },
+  }),
+
   changePassword: (req: ChangePasswordRequest) =>
     put<void>('/v1/auth/password', req),
 }
@@ -29,8 +35,9 @@ export const usersApi = {
       ...(query.role ? { 'filter[role]': query.role } : {}),
       ...(query.status ? { 'filter[status]': query.status } : {}),
       ...(query.search ? { 'filter[search]': query.search } : {}),
-      ...(query.page != null ? { page: query.page } : {}),
-      ...(query.size != null ? { size: query.size } : {}),
+      ...(query.limit != null ? { limit: query.limit } : {}),
+      ...(query.cursor ? { cursor: query.cursor } : {}),
+      ...(query.sort ? { sort: query.sort } : {}),
     }),
 
   get: (id: string) => get<UserResponse>(`/v1/users/${id}`),

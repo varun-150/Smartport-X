@@ -1,0 +1,70 @@
+REM ============================================================
+REM SmartPortX - START EVERYTHING (database + backend + frontend)
+REM Copy the WHOLE file into Windows CMD and press Enter.
+REM Lines starting with REM are comments and are ignored by CMD.
+REM Requires: Docker Desktop running.
+REM NOTE: This starts the existing SmartPortX reference stack, not the fresh HarborFlow project.
+REM ============================================================
+
+cd /d "D:\D Storage\Smartport-X"
+
+REM --- 1. DATABASE / CONFIG (one-time; safe to paste every time) ---
+REM Creates .env from the template on first run and opens it in Notepad.
+REM For a quick local demo the REPLACE_WITH_... placeholders are non-empty, so Compose still starts.
+REM Replace them with real random values before sharing/deploying.
+if not exist .env (copy .env.example .env && start "" notepad .env)
+REM To edit .env again later, remove REM from the next line:
+REM start "" notepad .env
+
+REM --- 2. START DATABASE + BACKEND + FRONTEND (one command) ---
+REM Database : postgres (host 5433), rabbitmq (5672 / UI 15672), rabbitmq-topology
+REM Backend  : eureka, identity, gateway, yard, gate, container, vessel, integration, notification
+REM Frontend : dashboard (nginx) on http://localhost:3100  (DASHBOARD_PORT in .env)
+REM First run builds images and can take several minutes.
+docker compose up --build -d
+
+REM --- 3. VERIFY ---
+docker compose ps
+curl -s http://localhost:8761/actuator/health
+curl -s http://localhost:8080/actuator/health
+curl -s http://localhost:3100
+curl -s http://localhost:15672
+
+REM --- 4. USEFUL URLs ---
+REM Eureka      http://localhost:8761
+REM Gateway     http://localhost:8080
+REM Login API   POST http://localhost:8080/api/v1/auth/login
+REM Dashboard   http://localhost:3100
+REM RabbitMQ    http://localhost:15672  (user/password from .env)
+REM Jaeger      http://localhost:16686
+REM Grafana     http://localhost:3001
+
+REM ============================================================
+REM TO STOP LATER: remove REM from the next line and paste only that line.
+REM docker compose down
+REM ============================================================
+
+REM ============================================================
+REM OPTIONAL - NATIVE (NO APP CONTAINERS)
+REM Do NOT paste this section together with the Docker block above (port conflicts).
+REM Uncomment only if you want to run services from CMD/IntelliJ instead.
+REM Requires local PostgreSQL on 5432 (DB smartportx, user/password postgres/postgres)
+REM with schemas created by scripts/init-databases.sh, plus Node >= 20.
+REM
+REM cd /d "D:\D Storage\Smartport-X"
+REM mvn -q clean install -DskipTests
+REM start "eureka"       cmd /c "mvn -q -pl smartportx-eureka spring-boot:run & pause"
+REM start "identity"     cmd /c "mvn -q -pl smartportx-identity spring-boot:run & pause"
+REM start "yard"         cmd /c "mvn -q -pl smartportx-yard spring-boot:run & pause"
+REM start "gate"         cmd /c "mvn -q -pl smartportx-gate spring-boot:run & pause"
+REM start "container"    cmd /c "mvn -q -pl smartportx-container spring-boot:run & pause"
+REM start "vessel"       cmd /c "mvn -q -pl smartportx-vessel spring-boot:run & pause"
+REM start "integration"  cmd /c "mvn -q -pl smartportx-integration spring-boot:run & pause"
+REM start "notification" cmd /c "mvn -q -pl smartportx-notification spring-boot:run & pause"
+REM timeout /t 10 >nul
+REM start "gateway"      cmd /c "mvn -q -pl smartportx-gateway spring-boot:run & pause"
+REM
+REM cd /d "D:\D Storage\Smartport-X\smartportx-dashboard"
+REM npm install
+REM start "dashboard" cmd /c "npm run dev & pause"
+REM ============================================================

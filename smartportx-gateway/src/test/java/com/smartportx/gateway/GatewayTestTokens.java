@@ -3,11 +3,14 @@ package com.smartportx.gateway;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.JWSSigner;
+import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.smartportx.common.security.AccessTokenValidators;
 
+import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPublicKey;
@@ -20,7 +23,8 @@ import java.util.UUID;
 
 /**
  * RS256 tokens for gateway edge tests. A fixed {@link #FIXED_SUBJECT} is used by the rate
- * limit test so multiple requests share one token-bucket key.
+ * limit test so multiple requests share one token-bucket key. Negative helpers cover the
+ * signature, algorithm, issuer, audience, token-type and lifetime rejection cases.
  */
 public final class GatewayTestTokens {
 
@@ -57,18 +61,8 @@ public final class GatewayTestTokens {
     }
 
     public static String token(Set<String> roles, String username, String subject) {
-        Instant now = Instant.now();
-        JWTClaimsSet claims = new JWTClaimsSet.Builder()
-                .issuer(ISSUER)
-                .subject(subject)
-                .issueTime(Date.from(now))
-                .expirationTime(Date.from(now.plus(Duration.ofMinutes(15))))
-                .claim("roles", roles.stream().toList())
-                .claim("permissions", List.of())
-                .claim("username", username)
-                .claim("email", username + "@smartportx.test")
-                .build();
-        return sign(claims);
+        return token(roles, username, subject, AccessTokenValidators.ACCESS_TOKEN_AUDIENCE,
+                AccessTokenValidators.ACCESS_TOKEN_TYPE, ISSUER, Instant.now().plus(Duration.ofMinutes(15)));
     }
 
     /** A valid signed JWT with no roles claim, used to verify fail-closed authorization. */
@@ -76,9 +70,11 @@ public final class GatewayTestTokens {
         Instant now = Instant.now();
         JWTClaimsSet claims = new JWTClaimsSet.Builder()
                 .issuer(ISSUER)
+                .audience(AccessTokenValidators.ACCESS_TOKEN_AUDIENCE)
                 .subject(FIXED_SUBJECT)
                 .issueTime(Date.from(now))
                 .expirationTime(Date.from(now.plus(Duration.ofMinutes(15))))
+                .claim("type", AccessTokenValidators.ACCESS_TOKEN_TYPE)
                 .claim("username", "roleless-user")
                 .build();
         return sign(claims);
@@ -96,6 +92,92 @@ public final class GatewayTestTokens {
                 .claim("username", "refresh-user")
                 .build();
         return sign(claims);
+    }
+
+    public static String wrongAudience() {
+        return token(Set.of("ADMIN"), "wrong-audience-user", FIXED_SUBJECT,
+                "other-api", AccessTokenValidators.ACCESS_TOKEN_TYPE, ISSUER,
+                Instant.now().plus(Duration.ofMinutes(15)));
+    }
+
+    public static String wrongType() {
+        return token(Set.of("ADMIN"), "wrong-type-user", FIXED_SUBJECT,
+                AccessTokenValidators.ACCESS_TOKEN_AUDIENCE, "id-token", ISSUER,
+                Instant.now().plus(Duration.ofMinutes(15)));
+    }
+
+    public static String missingType() {
+        return token(Set.of("ADMIN"), "missing-type-user", FIXED_SUBJECT,
+                AccessTokenValidators.ACCESS_TOKEN_AUDIENCE, null, ISSUER,
+                Instant.now().plus(Duration.ofMinutes(15)));
+    }
+
+    public static String wrongIssuer() {
+        return token(Set.of("ADMIN"), "wrong-issuer-user", FIXED_SUBJECT,
+                AccessTokenValidators.ACCESS_TOKEN_AUDIENCE, AccessTokenValidators.ACCESS_TOKEN_TYPE,
+                "attacker-issuer", Instant.now().plus(Duration.ofMinutes(15)));
+    }
+
+    public static String expired() {
+        Instant now = Instant.now();
+        return token(Set.of("ADMIN"), "expired-user", FIXED_SUBJECT,
+                AccessTokenValidators.ACCESS_TOKEN_AUDIENCE, AccessTokenValidators.ACCESS_TOKEN_TYPE,
+                ISSUER, now.minus(Duration.ofMinutes(10)));
+    }
+
+    /** A valid RS256 token whose signature bytes have been altered. */
+    public static String tampered() {
+        String jwt = admin();
+        int separator = jwt.lastIndexOf('.');
+        String signature = jwt.substring(separator + 1);
+        char first = signature.charAt(0) == 'A' ? 'B' : 'A';
+        return jwt.substring(0, separator + 1) + first + signature.substring(1);
+    }
+
+    /** A correctly shaped JWT signed with HMAC instead of the expected RS256 key. */
+    public static String hs256() {
+        try {
+            Instant now = Instant.now();
+            JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                    .issuer(ISSUER)
+                    .audience(AccessTokenValidators.ACCESS_TOKEN_AUDIENCE)
+                    .subject(FIXED_SUBJECT)
+                    .issueTime(Date.from(now))
+                    .expirationTime(Date.from(now.plus(Duration.ofMinutes(15))))
+                    .claim("type", AccessTokenValidators.ACCESS_TOKEN_TYPE)
+                    .claim("roles", List.of("ADMIN"))
+                    .claim("username", "alg-confusion-user")
+                    .build();
+            JWSHeader header = new JWSHeader(JWSAlgorithm.HS256);
+            JWSSigner signer = new MACSigner(
+                    "attacker-secret-with-at-least-32-bytes".getBytes(StandardCharsets.UTF_8));
+            SignedJWT signed = new SignedJWT(header, claims);
+            signed.sign(signer);
+            return signed.serialize();
+        } catch (Exception e) {
+            throw new IllegalStateException("HS256 token generation failed", e);
+        }
+    }
+
+    private static String token(Set<String> roles, String username, String subject, String audience,
+                                String type, String issuer, Instant expiresAt) {
+        Instant issuedAt = Instant.now();
+        JWTClaimsSet.Builder builder = new JWTClaimsSet.Builder()
+                .issuer(issuer)
+                .subject(subject)
+                .issueTime(Date.from(issuedAt.minus(Duration.ofMinutes(1))))
+                .expirationTime(Date.from(expiresAt))
+                .claim("roles", roles.stream().toList())
+                .claim("permissions", List.of())
+                .claim("username", username)
+                .claim("email", username + "@smartportx.test");
+        if (audience != null) {
+            builder.audience(audience);
+        }
+        if (type != null) {
+            builder.claim("type", type);
+        }
+        return sign(builder.build());
     }
 
     private static String sign(JWTClaimsSet claims) {

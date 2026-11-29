@@ -51,9 +51,11 @@ export function YardPage() {
           totalSlots={metrics.data.totalSlots}
           occupiedSlots={metrics.data.occupiedSlots}
           utilizationRate={metrics.data.utilizationRate}
-          reeferLoad={metrics.data.reeferLoad}
-          dgLoad={metrics.data.dgLoad}
-          movesPerHour={metrics.data.movesPerHour}
+          refrigeratedCount={metrics.data.refrigeratedCount}
+          dangerousGoodsCount={metrics.data.dangerousGoodsCount}
+          averageMovesPerHour={metrics.data.averageMovesPerHour}
+          totalMoves24h={metrics.data.totalMoves24h}
+          reshufflingRate={metrics.data.reshufflingRate}
         />
       ) : null}
 
@@ -84,12 +86,12 @@ export function YardPage() {
                     <dt>Occupied</dt>
                     <dd>{formatNumber(block.occupied)}</dd>
                     <dt>Utilization</dt>
-                    <dd>{formatPercent(block.utilizationRate)}</dd>
-                    <dt>Moves / h</dt>
-                    <dd>{formatNumber(block.movesPerHour)}</dd>
+                    <dd>{formatPercent(block.utilizationRate, { ratio: true })}</dd>
+                    <dt>Reshuffling</dt>
+                    <dd>{formatPercent(block.reshufflingRate, { ratio: true })}</dd>
                   </dl>
                   <div className="bars">
-                    <span className="bar" style={{ width: `${Math.min(block.utilizationRate, 100)}%` }} />
+                    <span className="bar" style={{ width: `${Math.min(block.utilizationRate * 100, 100)}%` }} />
                   </div>
                 </div>
               ))}
@@ -105,10 +107,15 @@ function YardMetricsCards(props: {
   totalSlots: number
   occupiedSlots: number
   utilizationRate: number
-  reeferLoad: number
-  dgLoad: number
-  movesPerHour: number
+  refrigeratedCount: number
+  dangerousGoodsCount: number
+  averageMovesPerHour: number | null
+  totalMoves24h: number | null
+  reshufflingRate: number | null
 }) {
+  const movesPerHourLabel =
+    props.averageMovesPerHour != null ? formatNumber(props.averageMovesPerHour) : '—'
+
   return (
     <section className="kpis" aria-label="Yard key metrics">
       <div className="kpi">
@@ -118,23 +125,25 @@ function YardMetricsCards(props: {
       </div>
       <div className="kpi">
         <span className="kpi-label">Utilization</span>
-        <span className="kpi-value">{formatPercent(props.utilizationRate)}</span>
+        <span className="kpi-value">{formatPercent(props.utilizationRate, { ratio: true })}</span>
         <span className="kpi-hint">stack occupancy</span>
       </div>
       <div className="kpi">
-        <span className="kpi-label">Slow-moving cargo</span>
-        <span className="kpi-value">{formatPercent(props.reeferLoad)}</span>
-        <span className="kpi-hint">reefer slots in use</span>
+        <span className="kpi-label">Reefer / DG</span>
+        <span className="kpi-value">{formatNumber(props.refrigeratedCount)} / {formatNumber(props.dangerousGoodsCount)}</span>
+        <span className="kpi-hint">container counts from metrics</span>
       </div>
       <div className="kpi">
-        <span className="kpi-label">Dangerous cargo</span>
-        <span className="kpi-value">{formatPercent(props.dgLoad)}</span>
-        <span className="kpi-hint">DG slots in use</span>
+        <span className="kpi-label">Moves / hour</span>
+        <span className="kpi-value">{movesPerHourLabel}</span>
+        <span className="kpi-hint">
+          {props.totalMoves24h != null ? `${formatNumber(props.totalMoves24h)} moves / 24h` : '24h total unavailable'}
+        </span>
       </div>
       <div className="kpi">
-        <span className="kpi-label">Throughput</span>
-        <span className="kpi-value">{formatNumber(props.movesPerHour)}</span>
-        <span className="kpi-hint">moves per hour</span>
+        <span className="kpi-label">Reshuffling</span>
+        <span className="kpi-value">{formatPercent(props.reshufflingRate, { ratio: true })}</span>
+        <span className="kpi-hint">yard reshuffling rate</span>
       </div>
     </section>
   )

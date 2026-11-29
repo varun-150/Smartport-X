@@ -79,7 +79,7 @@ export function SystemPage() {
   }, 60_000)
 
   const [accessToken] = useState(() => tokenStore.getAccessToken())
-  const [showToken, setShowToken] = useState(false)
+  const showToken = false
   const claims = useMemo(() => decodeJwtPayload(accessToken), [accessToken])
 
   const [testPath, setTestPath] = useState('')
@@ -273,9 +273,6 @@ export function SystemPage() {
           <h2 className="panel-title">Access token (JWT)</h2>
           <span className="hstack" style={{ gap: 10 }}>
             <span className="badge badge-warn">masked</span>
-            <Button variant="ghost" size="sm" onClick={() => setShowToken((v) => !v)}>
-              {showToken ? 'Hide' : 'Reveal'}
-            </Button>
           </span>
         </div>
         <div style={{ padding: 16 }}>
@@ -283,7 +280,7 @@ export function SystemPage() {
             {accessToken ? (showToken ? accessToken : maskToken(accessToken)) : '— no access token'}
           </div>
           <div style={{ fontSize: 12, color: 'var(--color-ink-3)', marginTop: 6 }}>
-            {showToken ? 'Token shown in full — never pasted into a terminal. Close this tab to clear the session.' : 'Masked by default — only the payload below is decoded, and only for display.'}
+            Masked by default — only the payload below is decoded, and only for display.
           </div>
         </div>
 

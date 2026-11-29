@@ -44,9 +44,9 @@ public class RabbitInboundEventSource {
             LOG.debug("consumed domain event type={} id={}", event.eventType(), event.eventId());
             eventRouter.handleEvent(event);
         } catch (IOException e) {
-            LOG.error("malformed domain event rejected (will not requeue): {}",
-                    new String(message.getBody(), java.nio.charset.StandardCharsets.UTF_8), e);
-            throw new AmqpRejectAndDontRequeueException(e);
+            // Parser exceptions can embed the original payload, including credentials.
+            LOG.error("malformed domain event rejected (will not requeue), bytes={}", message.getBody().length);
+            throw new AmqpRejectAndDontRequeueException("Malformed domain event");
         }
     }
 }

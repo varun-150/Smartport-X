@@ -10,6 +10,8 @@ import path from 'node:path'
 const EVIDENCE = process.env.QA_EVIDENCE_DIR || 'C:/Users/akuri/AppData/Local/Temp/opencode/smartportx-qa/evidence'
 const RESULTS = path.join(EVIDENCE, 'browser-results.json')
 fs.mkdirSync(EVIDENCE, { recursive: true })
+// Each run must produce a fresh evidence ledger; never append stale PASS rows.
+fs.writeFileSync(RESULTS, JSON.stringify([], null, 2))
 
 const ADMIN_USER = process.env.QA_ADMIN_USER || 'admin'
 const ADMIN_PASS = process.env.QA_ADMIN_PASS || ''
@@ -56,15 +58,6 @@ function attachDiagnostics(page: Page) {
     failedRequests.push(`${r.method()} ${url} :: ${r.failure()?.errorText}`)
   })
   return { consoleErrors, failedRequests, badResponses }
-}
-
-async function loginUI(page: Page, user: string, pass: string) {
-  await page.goto('/login')
-  await page.getByLabel('Username').fill(user)
-  await page.getByLabel('Password').fill(pass)
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 })
-  await expect(page.getByRole('heading', { name: 'Terminal Overview' })).toBeVisible({ timeout: 20000 })
 }
 
 async function seedSession(page: Page, session: Session) {
@@ -130,10 +123,12 @@ test.describe('A. Route coverage — authenticated admin', () => {
     ['gate', '/gate', 'Appointments'],
     ['gate-book', '/gate/book', 'Book appointment'],
     ['vessels', '/vessels', 'Vessels'],
+    ['vessels-new', '/vessels/new', 'Register vessel'],
     ['notifications', '/notifications', 'Delivery preferences & live feed'],
     ['testimonials', '/testimonials', 'Customer testimonials'],
     ['admin-users', '/admin/users', 'Users'],
     ['admin-users-new', '/admin/users/new', 'Create user'],
+    ['admin-quotas', '/admin/quotas', 'Gate quotas'],
     ['system', '/system', 'Runtime console'],
     ['forbidden', '/forbidden', 'Access forbidden']
   ]
@@ -174,6 +169,7 @@ test.describe('A. Route coverage — authenticated admin', () => {
     const shot = path.join(EVIDENCE, 'route-dynamic-details.png')
     await page.goto(`/containers/${ids.container}`)
     await expect(page.getByRole('heading', { name: 'Container detail' })).toBeVisible({ timeout: 15000 })
+    await expect(page.getByRole('heading', { name: 'Movement history' })).toBeVisible({ timeout: 15000 })
     await page.goto(`/vessels/${ids.vessel}`)
     await expect(page.getByRole('heading', { name: 'Vessel detail' })).toBeVisible({ timeout: 15000 })
     await page.goto(`/admin/users/${ids.user}/edit`)
@@ -251,6 +247,9 @@ test.describe('B. UI states, interactions and accessibility', () => {
       }
       await page.goto('/containers')
       const alert = page.locator('[role=alert], [role=status].degraded-banner')
+      if (status !== 401) {
+        await expect(alert.first()).toBeVisible({ timeout: 15000 })
+      }
       const count = await alert.count()
       const text = count ? (await alert.first().innerText()).slice(0, 120).replace(/\n/g, ' ') : '(no feedback element)'
       const shot = path.join(EVIDENCE, `state-http-${status}.png`)
@@ -304,20 +303,21 @@ test.describe('B. UI states, interactions and accessibility', () => {
     await page.goto('/containers')
     await expect(page.locator('table.data')).toBeVisible({ timeout: 15000 })
     const next = page.getByRole('button', { name: 'Next page' })
-    const indicator = page.locator('.mono-gap').filter({ hasText: /^p\./ }).first()
-    const before = await indicator.innerText().catch(() => '')
-    const enabled = await next.isEnabled()
-    if (!enabled) {
-      record('Pagination next-page', 'BLOCKED', `Next page disabled — dataset fits one page (indicator ${before})`)
+    const firstRow = page.locator('table.data tbody tr').first()
+    const indicator = page.locator('.mono-gap').filter({ hasText: /total/ }).first()
+    const before = await firstRow.innerText()
+    const label = await indicator.innerText().catch(() => '')
+    if (!(await next.isEnabled())) {
+      record('Pagination next-page', 'BLOCKED', `Next page disabled — dataset fits one page (${label})`)
       return
     }
     await next.click()
-    await page.waitForTimeout(1000)
-    const after = await indicator.innerText().catch(() => '')
+    await expect(firstRow).not.toHaveText(before, { timeout: 15000 })
+    const after = await firstRow.innerText()
     await page.screenshot({ path: shot, fullPage: true })
     const ok = Boolean(after) && after !== before
     record('Pagination next-page', ok ? 'PASS' : 'FAIL',
-      `indicator before=${before} after=${after}`, shot)
+      `first row changed; ${label}`, shot)
     expect(ok).toBeTruthy()
   })
 
@@ -330,19 +330,21 @@ test.describe('B. UI states, interactions and accessibility', () => {
         'No appointment rows exist in the current dataset — confirm modal has no trigger (seed data has no appointments)')
       return
     }
-    const confirm = page.getByRole('button', { name: 'Confirm', exact: true }).first()
-    if (!(await confirm.count())) {
-      record('Gate modal interactions', 'BLOCKED', 'No PENDING appointment available to open confirm modal')
+    // The gate list exposes a Cancel action for PENDING/CONFIRMED rows; that is the
+    // modal trigger. Do not depend on an unavailable confirm action.
+    const trigger = page.getByRole('button', { name: 'Cancel', exact: true }).first()
+    if (!(await trigger.count())) {
+      record('Gate modal interactions', 'BLOCKED', 'No PENDING/CONFIRMED appointment with a modal action in the current dataset')
       return
     }
-    await confirm.click()
+    await trigger.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     const shot = path.join(EVIDENCE, 'state-modal.png')
     await page.screenshot({ path: shot })
-    await dialog.getByRole('button', { name: 'Close' }).click()
+    await dialog.getByRole('button', { name: 'Close' }).first().click()
     await expect(dialog).toBeHidden()
-    await confirm.click()
+    await trigger.click()
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     record('Gate modal open / Close button / Escape', 'PASS', 'Dialog opened and closed by both mechanisms', shot)
@@ -412,10 +414,12 @@ test.describe('C. Full user journeys', () => {
     await page.goto('/admin/users')
     await expect(page).toHaveURL(/\/forbidden/, { timeout: 15000 })
     await expect(page.getByText('Access forbidden')).toBeVisible()
+    await page.goto('/vessels/new')
+    await expect(page).toHaveURL(/\/forbidden/, { timeout: 15000 })
     const shot = path.join(EVIDENCE, 'journey-viewer-forbidden.png')
     await page.screenshot({ path: shot, fullPage: true })
     record('Login → role verification → protected page denied', 'PASS',
-      `viewer redirected to /forbidden; consoleErrors=${d.consoleErrors.length}`, shot)
+      `viewer redirected to /forbidden from /admin/users and /vessels/new; consoleErrors=${d.consoleErrors.length}`, shot)
   })
 
   test('authenticated deep-link after login', async ({ page }) => {
@@ -480,14 +484,15 @@ test.describe('C. Full user journeys', () => {
     const auth = { Authorization: `Bearer ${token}` }
     const before = await request.get(`${API}/api/v1/containers?page=1&size=1`, { headers: auth })
     const beforeBody: any = await before.json()
-    const beforeTotal = beforeBody?.total ?? beforeBody?.data?.total ?? -1
+    const beforeTotal = beforeBody?.pagination?.totalCount ?? -1
+    // Valid DTO shape with an invalid ISO 6346 check digit (0 instead of 6).
     const bad = await request.post(`${API}/api/v1/containers`, {
       headers: auth,
-      data: { containerNumber: 'MSKU0000000', type: '20DC', owner: 'QA', weightKg: 1000 }
+      data: { containerNumber: 'MSKU0000000', containerType: '20DC', owner: 'QA', weight: 1000 }
     })
     const after = await request.get(`${API}/api/v1/containers?page=1&size=1`, { headers: auth })
     const afterBody: any = await after.json()
-    const afterTotal = afterBody?.total ?? afterBody?.data?.total ?? -1
+    const afterTotal = afterBody?.pagination?.totalCount ?? -1
     const ok = bad.status() >= 400 && bad.status() < 500 && beforeTotal === afterTotal
     record('Invalid ISO 6346 container rejected, no DB mutation', ok ? 'PASS' : 'FAIL',
       `POST status=${bad.status()}; total before=${beforeTotal} after=${afterTotal}`)
@@ -497,15 +502,28 @@ test.describe('C. Full user journeys', () => {
   test('concurrent duplicate create yields at most one success', async ({ request }) => {
     const token = adminSession.access
     const auth = { Authorization: `Bearer ${token}` }
-    const number = 'QATU' + String(Date.now()).slice(-7)
-    const payload = { containerNumber: number, type: '20DC', owner: 'QA', weightKg: 1000 }
-    const responses = await Promise.all([
-      request.post(`${API}/api/v1/containers`, { headers: auth, data: payload }),
-      request.post(`${API}/api/v1/containers`, { headers: auth, data: payload })
-    ])
-    const codes = responses.map(r => r.status())
-    const ok = codes.filter(c => c >= 200 && c < 300).length <= 1
-    record('Concurrent duplicate create → single success', ok ? 'PASS' : 'FAIL', `statuses=${JSON.stringify(codes)}`)
-    expect(ok).toBeTruthy()
+    // Fixed ISO 6346-valid number so the test genuinely reaches the uniqueness guard.
+    const number = 'QATU0000008'
+    const payload = { containerNumber: number, containerType: '20DC', owner: 'QA', weight: 1000 }
+    const cleanup = async () => {
+      const existing = await request.get(`${API}/api/v1/containers/number/${number}`, { headers: auth })
+      if (!existing.ok()) return
+      const body: any = await existing.json()
+      if (body?.id) await request.delete(`${API}/api/v1/containers/${body.id}`, { headers: auth })
+    }
+    await cleanup()
+    let codes: number[] = []
+    try {
+      const responses = await Promise.all([
+        request.post(`${API}/api/v1/containers`, { headers: auth, data: payload }),
+        request.post(`${API}/api/v1/containers`, { headers: auth, data: payload })
+      ])
+      codes = responses.map(r => r.status())
+      const ok = codes.filter(c => c >= 200 && c < 300).length <= 1
+      record('Concurrent duplicate create → single success', ok ? 'PASS' : 'FAIL', `statuses=${JSON.stringify(codes)}`)
+      expect(ok).toBeTruthy()
+    } finally {
+      await cleanup()
+    }
   })
 })

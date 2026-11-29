@@ -17,13 +17,17 @@ export interface YardMetrics {
   totalSlots: number
   occupiedSlots: number
   utilizationRate: number
-  movesPerHour: number
   slotsAvailable: number
-  blocksTotal: number
-  reeferLoad: number
-  dgLoad: number
   period: string
   measuredAt: string
+  averageMovesPerHour: number | null
+  totalMoves24h: number | null
+  refrigeratedCount: number
+  dangerousGoodsCount: number
+  reshufflingRate: number | null
+  containersReceived24h: number | null
+  containersDispatched24h: number | null
+  emptyContainerCount: number | null
 }
 
 export interface BlockSummary {
@@ -97,5 +101,9 @@ export interface YardMetricsBlock {
   capacity: number
   occupied: number
   utilizationRate: number
-  movesPerHour: number
+  reshufflingRate: number | null
+  averageDwellDays: number | null
+  dangerousGoodsSlots: number | null
+  refrigeratedSlots: number | null
+  emptySlots: number | null
 }

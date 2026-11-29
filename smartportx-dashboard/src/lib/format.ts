@@ -49,7 +49,11 @@ export function formatWeight(kg: number | null | undefined): string {
   return `${formatNumber(kg)} kg`
 }
 
-export function formatPercent(value: number | null | undefined): string {
+export function formatPercent(
+  value: number | null | undefined,
+  options: { ratio?: boolean } = {},
+): string {
   if (value == null || Number.isNaN(value)) return '—'
-  return `${value.toFixed(1)}%`
+  const scaled = options.ratio ? value * 100 : value
+  return `${scaled.toFixed(1)}%`
 }

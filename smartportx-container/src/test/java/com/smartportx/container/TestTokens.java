@@ -7,6 +7,7 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.smartportx.common.security.AccessTokenValidators;
 
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -52,9 +53,11 @@ public final class TestTokens {
             Instant now = Instant.now();
             JWTClaimsSet claims = new JWTClaimsSet.Builder()
                     .issuer(ISSUER)
+                    .audience(AccessTokenValidators.ACCESS_TOKEN_AUDIENCE)
                     .subject(subject.toString())
                     .issueTime(Date.from(now))
                     .expirationTime(Date.from(now.plus(Duration.ofMinutes(15))))
+                    .claim("type", AccessTokenValidators.ACCESS_TOKEN_TYPE)
                     .claim("roles", roles.stream().toList())
                     .claim("permissions", List.of())
                     .claim("username", username)

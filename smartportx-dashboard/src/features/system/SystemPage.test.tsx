@@ -126,18 +126,14 @@ describe('SystemPage', () => {
     expect(screen.getAllByText('ADMIN').some((element) => element.closest('span')?.classList.contains('badge-accent'))).toBe(true)
   })
 
-  it('masks the token by default and reveals on toggle', async () => {
+  it('keeps the token masked and never exposes a reveal control', async () => {
     seedToken({ sub: 'u-1', username: 'ops', roles: ['ADMIN'], iat: 1, exp: 4102444800, iss: 'smartportx', aud: 'spa' })
     render(<SystemPage />)
     await screen.findByText('smartportx-identity')
 
-    const tokenCell = screen.getByText(/^.•+$/)
-    expect(tokenCell.textContent).toContain('•')
-    expect(tokenCell.textContent).not.toContain('smartportx')
-
-    await userEvent.click(screen.getByRole('button', { name: 'Reveal' }))
-    expect(screen.getByText(/^abc\./)).toBeInTheDocument()
-    expect(screen.getByText(/Token shown in full/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reveal' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^abc\./)).not.toBeInTheDocument()
+    expect(screen.getByText(/Masked by default/)).toBeInTheDocument()
   })
 
   it('renders decoded claims from the token payload', async () => {

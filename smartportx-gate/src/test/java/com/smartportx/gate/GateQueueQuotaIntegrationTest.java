@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -33,7 +35,7 @@ class GateQueueQuotaIntegrationTest extends BaseGateIntegrationTest {
                 "driverLicense", appointment.getDriverLicense(),
                 "containerNumber", appointment.getContainerNumber(),
                 "documents", List.of("DELIVERY_ORDER"))), GateTestTokens.gateOperator())
-                .andExpect(status().isCreated());
+                .andExpect(status().isOk());
         return appointment;
     }
 
@@ -50,7 +52,7 @@ class GateQueueQuotaIntegrationTest extends BaseGateIntegrationTest {
                 "containerNumber", appointment.getContainerNumber(),
                 "sealNumber", "SEAL-1",
                 "documents", List.of("BILL_OF_LADING", "DELIVERY_ORDER"))), GateTestTokens.gateOperator())
-                .andExpect(status().isCreated());
+                .andExpect(status().isOk());
         return appointment;
     }
 
@@ -100,7 +102,7 @@ class GateQueueQuotaIntegrationTest extends BaseGateIntegrationTest {
                 "driverLicense", dropOff.getDriverLicense(),
                 "containerNumber", dropOff.getContainerNumber(),
                 "sealIntact", true)), GateTestTokens.gateOperator())
-                .andExpect(status().isCreated());
+                .andExpect(status().isOk());
 
         doGet("/api/v1/gate/queue", GateTestTokens.reader())
                 .andExpect(status().isOk())
@@ -141,20 +143,45 @@ class GateQueueQuotaIntegrationTest extends BaseGateIntegrationTest {
     }
 
     @Test
-    void adjust_requiresSupervisorRoleAndAdjustsCapacity() throws Exception {
+    void adjust_requiresAdminRoleAndAdjustsCapacity() throws Exception {
         AppointmentQuota quota = quotaRow(Instant.parse("2026-06-08T06:00:00Z"), AppointmentType.PICKUP, 25, 0);
 
         doPost("/api/v1/quotas/quota-" + quota.getId() + "/adjust",
                 json(Map.of("newMaxAppointments", 40, "reason", "EURO 4 congestion event")),
-                GateTestTokens.gateSupervisor())
-                .andExpect(status().isCreated())
+                GateTestTokens.admin())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.quota.totalAppointments").value(40))
                 .andExpect(jsonPath("$.quota.availableSlots").value(40))
                 .andExpect(jsonPath("$.quota.dynamic").value(true));
 
-        doGet("/api/v1/quotas?date=2026-06-08", GateTestTokens.gateSupervisor())
+        doGet("/api/v1/quotas?date=2026-06-08", GateTestTokens.admin())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].dynamic").value(true));
+    }
+
+    @Test
+    void adjust_nonAdminRoleIsForbidden() throws Exception {
+        AppointmentQuota quota = quotaRow(Instant.parse("2026-06-08T06:00:00Z"), AppointmentType.PICKUP, 25, 0);
+
+        doPost("/api/v1/quotas/quota-" + quota.getId() + "/adjust",
+                json(Map.of("newMaxAppointments", 40)), GateTestTokens.gateOperator())
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("access_denied"));
+    }
+
+    @Test
+    void adjust_ignoresClientSuppliedAttribution() throws Exception {
+        AppointmentQuota quota = quotaRow(Instant.parse("2026-06-08T06:00:00Z"), AppointmentType.PICKUP, 25, 0);
+        UUID operator = UUID.randomUUID();
+        UUID attacker = UUID.randomUUID();
+        String token = GateTestTokens.token(Set.of("ADMIN"), "admin-user", operator);
+
+        doPost("/api/v1/quotas/quota-" + quota.getId() + "/adjust",
+                json(Map.of("newMaxAppointments", 40, "reason", "capacity review",
+                        "adjustedBy", attacker.toString())),
+                token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quota.adjustedBy").value(operator.toString()));
     }
 
     @Test
@@ -162,7 +189,7 @@ class GateQueueQuotaIntegrationTest extends BaseGateIntegrationTest {
         AppointmentQuota quota = quotaRow(Instant.parse("2026-06-08T06:00:00Z"), AppointmentType.DROP_OFF, 5, 5);
 
         doPost("/api/v1/quotas/quota-" + quota.getId() + "/adjust",
-                json(Map.of("newMaxAppointments", 3)), GateTestTokens.gateSupervisor())
+                json(Map.of("newMaxAppointments", 3)), GateTestTokens.admin())
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("invalid_quota_cap"));
     }
@@ -172,7 +199,7 @@ class GateQueueQuotaIntegrationTest extends BaseGateIntegrationTest {
         AppointmentQuota quota = quotaRow(Instant.parse("2026-06-08T06:00:00Z"), AppointmentType.DROP_OFF, 25, 0);
 
         doPost("/api/v1/quotas/quota-" + quota.getId() + "/adjust",
-                json(Map.of("newMaxAppointments", -1)), GateTestTokens.gateSupervisor())
+                json(Map.of("newMaxAppointments", -1)), GateTestTokens.admin())
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("invalid_quota_cap"));
 

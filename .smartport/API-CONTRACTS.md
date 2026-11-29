@@ -420,8 +420,8 @@ Authenticate a user and issue JWT access and refresh tokens.
 
 ```json
 {
-  "accessToken": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "refreshToken": "dGhpcyBpcyBhIHJlZnJlc2ggdG9rZW4...",
+  "accessToken": "<JWT-not-a-real-token>",
+  "refreshToken": "<refresh-token-not-a-real-token>",
   "expiresIn": 900,
   "tokenType": "Bearer",
   "user": {
@@ -462,7 +462,7 @@ Exchange a refresh token for a new access token. Each refresh token is single-us
 
 ```json
 {
-  "refreshToken": "dGhpcyBpcyBhIHJlZnJlc2ggdG9rZW4..."
+  "refreshToken": "<refresh-token-not-a-real-token>"
 }
 ```
 
@@ -474,8 +474,8 @@ Exchange a refresh token for a new access token. Each refresh token is single-us
 
 ```json
 {
-  "accessToken": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "refreshToken": "bmV3IHJlZnJlc2ggdG9rZW4...",
+  "accessToken": "<JWT-not-a-real-token>",
+  "refreshToken": "<new-refresh-token-not-a-real-token>",
   "expiresIn": 900,
   "tokenType": "Bearer"
 }

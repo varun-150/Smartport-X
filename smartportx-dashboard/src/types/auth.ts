@@ -1,7 +1,5 @@
 // Auth & user-management contracts (auth-service).
 
-import type { PageResponse } from './api'
-
 export type RoleName = 'ADMIN' | 'TERMINAL_OP' | 'YARD_MANAGER' | 'GATE_OPERATOR' | 'READONLY'
 
 export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED'
@@ -24,6 +22,7 @@ export interface RefreshRequest {
 
 export interface RefreshResponse {
   accessToken: string
+  refreshToken: string
   expiresIn: number
 }
 
@@ -47,10 +46,11 @@ export interface UserResponse {
 
 export interface CreateUserRequest {
   username: string
-  displayName?: string
-  email?: string
+  email: string
+  displayName: string
   password: string
   role: RoleName
+  status?: UserStatus
 }
 
 export interface UpdateUserRequest {
@@ -59,12 +59,24 @@ export interface UpdateUserRequest {
   role?: RoleName
   status?: UserStatus
 }
+
 export interface UsersQuery {
   role?: RoleName
   status?: UserStatus
   search?: string
-  page?: number
-  size?: number
+  limit?: number
+  cursor?: string
+  sort?: string
 }
 
-export type UsersPage = PageResponse<UserResponse>
+export interface UsersPagePagination {
+  nextCursor: string | null
+  hasMore: boolean
+  totalCount: number
+  limit: number
+}
+
+export interface UsersPage {
+  pagination: UsersPagePagination
+  data: UserResponse[]
+}

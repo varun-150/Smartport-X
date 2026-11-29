@@ -23,7 +23,11 @@ type RawBlockMetrics = {
   totalSlots: number
   occupiedSlots: number
   utilizationRate: number
-  reshufflingRate?: number
+  averageDwellDays?: number | null
+  reshufflingRate?: number | null
+  dangerousGoodsSlots?: number | null
+  refrigeratedSlots?: number | null
+  emptySlots?: number | null
 }
 
 type RawEquipment = {
@@ -44,10 +48,17 @@ type RawYardMetrics = {
   occupiedSlots: number
   availableSlots: number
   utilizationRate: number
-  refrigeratedCount: number
-  dangerousGoodsCount: number
-  averageMovesPerHour: number | null
+  utilizationTrend?: Array<{ timestamp: string; rate: number }>
+  averageDwellTimeDays?: number | null
+  dwellTimeDistribution?: Array<{ range: string; count: number; percentage: number }> | null
+  reshufflingRate?: number | null
   totalMoves24h?: number | null
+  averageMovesPerHour?: number | null
+  containersReceived24h?: number | null
+  containersDispatched24h?: number | null
+  dangerousGoodsCount: number
+  refrigeratedCount: number
+  emptyContainerCount?: number | null
 }
 
 export const yardApi = {
@@ -79,10 +90,14 @@ export const yardApi = {
       occupiedSlots: raw.occupiedSlots,
       slotsAvailable: raw.availableSlots,
       utilizationRate: raw.utilizationRate,
-      blocksTotal: 0,
-      movesPerHour: raw.averageMovesPerHour ?? raw.totalMoves24h ?? 0,
-      reeferLoad: raw.refrigeratedCount,
-      dgLoad: raw.dangerousGoodsCount,
+      averageMovesPerHour: raw.averageMovesPerHour ?? null,
+      totalMoves24h: raw.totalMoves24h ?? null,
+      refrigeratedCount: raw.refrigeratedCount,
+      dangerousGoodsCount: raw.dangerousGoodsCount,
+      reshufflingRate: raw.reshufflingRate ?? null,
+      containersReceived24h: raw.containersReceived24h ?? null,
+      containersDispatched24h: raw.containersDispatched24h ?? null,
+      emptyContainerCount: raw.emptyContainerCount ?? null,
     }
   },
 
@@ -94,7 +109,11 @@ export const yardApi = {
       capacity: block.totalSlots,
       occupied: block.occupiedSlots,
       utilizationRate: block.utilizationRate,
-      movesPerHour: Math.round((block.reshufflingRate ?? 0) * 100),
+      reshufflingRate: block.reshufflingRate ?? null,
+      averageDwellDays: block.averageDwellDays ?? null,
+      dangerousGoodsSlots: block.dangerousGoodsSlots ?? null,
+      refrigeratedSlots: block.refrigeratedSlots ?? null,
+      emptySlots: block.emptySlots ?? null,
     }))
   },
 

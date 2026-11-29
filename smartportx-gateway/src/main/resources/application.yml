@@ -110,6 +110,10 @@ smartportx:
         - /actuator/health
         - /actuator/info
       role-routes:
+        - path: /api/v1/auth/logout
+          roles: [ADMIN, TERMINAL_OP, YARD_MANAGER, GATE_OPERATOR, READONLY]
+        - path: /api/v1/auth/password
+          roles: [ADMIN, TERMINAL_OP, YARD_MANAGER, GATE_OPERATOR, READONLY]
         - path: /api/v1/yard
           roles: [ADMIN, TERMINAL_OP, YARD_MANAGER, READONLY]
         - path: /api/v1/gate

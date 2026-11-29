@@ -43,23 +43,22 @@ const APPOINTMENT_TONE: Record<AppointmentStatus, StatusTone> = {
 
 const VESSEL_TONE: Record<VesselStatus, StatusTone> = {
   SCHEDULED: 'info',
-  IN_TRANSIT: 'warn',
+  APPROACHING: 'warn',
   ARRIVED: 'ok',
-  WORKING: 'ok',
+  AT_BERTH: 'ok',
+  DEPARTED: 'info',
+}
+
+const SCHEDULE_TONE: Record<ScheduleStatus, StatusTone> = {
+  SCHEDULED: 'info',
+  ARRIVED: 'ok',
+  AT_BERTH: 'ok',
   DEPARTED: 'info',
   CANCELLED: 'danger',
 }
 
-const SCHEDULE_TONE: Record<ScheduleStatus, StatusTone> = {
-  PLANNED: 'info',
-  CALLED: 'warn',
-  BERTHED: 'ok',
-  DEPARTED: 'info',
-  VOID: 'info',
-}
-
 const DISCHARGE_TONE: Record<DischargeContainerStatus, StatusTone> = {
-  PLANNED: 'info',
+  PENDING: 'info',
   DISCHARGED: 'ok',
   IN_TRANSIT: 'warn',
   STACKED: 'info',

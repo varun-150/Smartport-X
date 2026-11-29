@@ -7,6 +7,7 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.smartportx.common.security.AccessTokenValidators;
 
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -36,15 +37,15 @@ public final class IntegrationTestTokens {
     }
 
     public static String admin() {
-        return token(Set.of("ADMIN"), List.of("integration:read", "integration:write"), "admin");
+        return token(Set.of("ADMIN"), List.of("integration.read", "integration.write"), "admin");
     }
 
     public static String terminalOp() {
-        return token(Set.of("TERMINAL_OP"), List.of("integration:read", "integration:write"), "terminal-op");
+        return token(Set.of("TERMINAL_OP"), List.of("integration.read", "integration.write"), "terminal-op");
     }
 
     public static String reader() {
-        return token(Set.of("VIEWER"), List.of("integration:read"), "viewer");
+        return token(Set.of("READONLY"), List.of("integration.read"), "viewer");
     }
 
     public static String plain() {
@@ -56,9 +57,11 @@ public final class IntegrationTestTokens {
             Instant now = Instant.now();
             JWTClaimsSet claims = new JWTClaimsSet.Builder()
                     .issuer(ISSUER)
+                    .audience(AccessTokenValidators.ACCESS_TOKEN_AUDIENCE)
                     .subject(UUID.randomUUID().toString())
                     .issueTime(Date.from(now))
                     .expirationTime(Date.from(now.plus(Duration.ofMinutes(15))))
+                    .claim("type", AccessTokenValidators.ACCESS_TOKEN_TYPE)
                     .claim("roles", roles.stream().toList())
                     .claim("permissions", permissions)
                     .claim("username", username)

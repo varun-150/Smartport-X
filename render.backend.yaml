@@ -1,0 +1,474 @@
+# SmartPort-X backend Blueprint.
+# In Render, create a separate Blueprint and set Blueprint Path to render.backend.yaml.
+# The Gateway is public. Eureka and domain services are private.
+# Each service receives Render's Postgres connection string; its image converts it to
+# JDBC and selects its schema. Pre-deploy hooks create the seven service schemas.
+# Set RabbitMQ host, port, username, and password to an externally hosted RabbitMQ
+# instance (Render does not provide managed RabbitMQ). Keep credentials in Render secrets.
+databases:
+  - name: smartportx-postgres
+    databaseName: smartportx
+    user: smartportx
+    plan: free
+    postgresMajorVersion: "17"
+
+services:
+  - type: pserv
+    name: smartportx-eureka
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.eureka
+    dockerContext: .
+    envVars:
+      - key: SERVER_PORT
+        value: "8761"
+
+  - type: web
+    name: smartportx-gateway
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.gateway
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SERVER_PORT
+        value: "10000"
+      - key: EUREKA_SERVER
+        value: http://smartportx-eureka:8761/eureka
+      - key: IDENTITY_JWKS_URI
+        value: http://smartportx-identity:8081/api/v1/auth/jwks
+
+  - type: pserv
+    name: smartportx-identity
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.identity
+    dockerContext: .
+    preDeployCommand: /app/init-schema.sh
+    envVars:
+      - key: SERVER_PORT
+        value: "8081"
+      - key: EUREKA_SERVER
+        value: http://smartportx-eureka:8761/eureka
+      - key: SERVICE_SCHEMA
+        value: smartportx_identity
+      - key: PGHOST
+        fromDatabase:
+          name: smartportx-postgres
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: smartportx-postgres
+          property: port
+      - key: PGDATABASE
+        fromDatabase:
+          name: smartportx-postgres
+          property: database
+      - key: PGUSER
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smartportx-postgres
+          property: connectionString
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: SEED_DEMO_USERS
+        value: "false"
+
+  - type: pserv
+    name: smartportx-container
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.container
+    dockerContext: .
+    preDeployCommand: /app/init-schema.sh
+    envVars:
+      - key: SERVER_PORT
+        value: "8084"
+      - key: EUREKA_SERVER
+        value: http://smartportx-eureka:8761/eureka
+      - key: SERVICE_SCHEMA
+        value: smartportx_container
+      - key: PGHOST
+        fromDatabase:
+          name: smartportx-postgres
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: smartportx-postgres
+          property: port
+      - key: PGDATABASE
+        fromDatabase:
+          name: smartportx-postgres
+          property: database
+      - key: PGUSER
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smartportx-postgres
+          property: connectionString
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: EVENTS_PUBLISH_TO_RABBITMQ
+        value: "true"
+      - key: RABBITMQ_HOST
+        sync: false
+      - key: RABBITMQ_PORT
+        sync: false
+      - key: RABBITMQ_USERNAME
+        sync: false
+      - key: RABBITMQ_PASSWORD
+        sync: false
+      - key: SPRING_RABBITMQ_HOST
+        sync: false
+      - key: SPRING_RABBITMQ_PORT
+        sync: false
+      - key: SPRING_RABBITMQ_USERNAME
+        sync: false
+      - key: SPRING_RABBITMQ_PASSWORD
+        sync: false
+
+  - type: pserv
+    name: smartportx-yard
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.yard
+    dockerContext: .
+    preDeployCommand: /app/init-schema.sh
+    envVars:
+      - key: SERVER_PORT
+        value: "8082"
+      - key: EUREKA_SERVER
+        value: http://smartportx-eureka:8761/eureka
+      - key: SERVICE_SCHEMA
+        value: smartportx_yard
+      - key: PGHOST
+        fromDatabase:
+          name: smartportx-postgres
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: smartportx-postgres
+          property: port
+      - key: PGDATABASE
+        fromDatabase:
+          name: smartportx-postgres
+          property: database
+      - key: PGUSER
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smartportx-postgres
+          property: connectionString
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: EVENTS_PUBLISH_TO_RABBITMQ
+        value: "true"
+      - key: RABBITMQ_HOST
+        sync: false
+      - key: RABBITMQ_PORT
+        sync: false
+      - key: RABBITMQ_USERNAME
+        sync: false
+      - key: RABBITMQ_PASSWORD
+        sync: false
+      - key: SPRING_RABBITMQ_HOST
+        sync: false
+      - key: SPRING_RABBITMQ_PORT
+        sync: false
+      - key: SPRING_RABBITMQ_USERNAME
+        sync: false
+      - key: SPRING_RABBITMQ_PASSWORD
+        sync: false
+
+  - type: pserv
+    name: smartportx-gate
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.gate
+    dockerContext: .
+    preDeployCommand: /app/init-schema.sh
+    envVars:
+      - key: SERVER_PORT
+        value: "8083"
+      - key: EUREKA_SERVER
+        value: http://smartportx-eureka:8761/eureka
+      - key: SERVICE_SCHEMA
+        value: smartportx_gate
+      - key: PGHOST
+        fromDatabase:
+          name: smartportx-postgres
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: smartportx-postgres
+          property: port
+      - key: PGDATABASE
+        fromDatabase:
+          name: smartportx-postgres
+          property: database
+      - key: PGUSER
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smartportx-postgres
+          property: connectionString
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: EVENTS_PUBLISH_TO_RABBITMQ
+        value: "true"
+      - key: RABBITMQ_HOST
+        sync: false
+      - key: RABBITMQ_PORT
+        sync: false
+      - key: RABBITMQ_USERNAME
+        sync: false
+      - key: RABBITMQ_PASSWORD
+        sync: false
+      - key: SPRING_RABBITMQ_HOST
+        sync: false
+      - key: SPRING_RABBITMQ_PORT
+        sync: false
+      - key: SPRING_RABBITMQ_USERNAME
+        sync: false
+      - key: SPRING_RABBITMQ_PASSWORD
+        sync: false
+
+  - type: pserv
+    name: smartportx-vessel
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.vessel
+    dockerContext: .
+    preDeployCommand: /app/init-schema.sh
+    envVars:
+      - key: SERVER_PORT
+        value: "8085"
+      - key: EUREKA_SERVER
+        value: http://smartportx-eureka:8761/eureka
+      - key: SERVICE_SCHEMA
+        value: smartportx_vessel
+      - key: PGHOST
+        fromDatabase:
+          name: smartportx-postgres
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: smartportx-postgres
+          property: port
+      - key: PGDATABASE
+        fromDatabase:
+          name: smartportx-postgres
+          property: database
+      - key: PGUSER
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smartportx-postgres
+          property: connectionString
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: EVENTS_PUBLISH_TO_RABBITMQ
+        value: "true"
+      - key: RABBITMQ_HOST
+        sync: false
+      - key: RABBITMQ_PORT
+        sync: false
+      - key: RABBITMQ_USERNAME
+        sync: false
+      - key: RABBITMQ_PASSWORD
+        sync: false
+      - key: SPRING_RABBITMQ_HOST
+        sync: false
+      - key: SPRING_RABBITMQ_PORT
+        sync: false
+      - key: SPRING_RABBITMQ_USERNAME
+        sync: false
+      - key: SPRING_RABBITMQ_PASSWORD
+        sync: false
+
+  - type: pserv
+    name: smartportx-integration
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.integration
+    dockerContext: .
+    preDeployCommand: /app/init-schema.sh
+    envVars:
+      - key: SERVER_PORT
+        value: "8086"
+      - key: EUREKA_SERVER
+        value: http://smartportx-eureka:8761/eureka
+      - key: SERVICE_SCHEMA
+        value: smartportx_integration
+      - key: PGHOST
+        fromDatabase:
+          name: smartportx-postgres
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: smartportx-postgres
+          property: port
+      - key: PGDATABASE
+        fromDatabase:
+          name: smartportx-postgres
+          property: database
+      - key: PGUSER
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smartportx-postgres
+          property: connectionString
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: EVENTS_PUBLISH_TO_RABBITMQ
+        value: "true"
+      - key: RABBITMQ_HOST
+        sync: false
+      - key: RABBITMQ_PORT
+        sync: false
+      - key: RABBITMQ_USERNAME
+        sync: false
+      - key: RABBITMQ_PASSWORD
+        sync: false
+      - key: SPRING_RABBITMQ_HOST
+        sync: false
+      - key: SPRING_RABBITMQ_PORT
+        sync: false
+      - key: SPRING_RABBITMQ_USERNAME
+        sync: false
+      - key: SPRING_RABBITMQ_PASSWORD
+        sync: false
+      - key: IOT_MODE
+        value: simulation
+      - key: CUSTOMS_CLEARANCE_RATE
+        value: "0.7"
+
+  - type: pserv
+    name: smartportx-notification
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.notification
+    dockerContext: .
+    preDeployCommand: /app/init-schema.sh
+    envVars:
+      - key: SERVER_PORT
+        value: "8087"
+      - key: EUREKA_SERVER
+        value: http://smartportx-eureka:8761/eureka
+      - key: SERVICE_SCHEMA
+        value: smartportx_notification
+      - key: PGHOST
+        fromDatabase:
+          name: smartportx-postgres
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: smartportx-postgres
+          property: port
+      - key: PGDATABASE
+        fromDatabase:
+          name: smartportx-postgres
+          property: database
+      - key: PGUSER
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smartportx-postgres
+          property: connectionString
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: smartportx-postgres
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: smartportx-postgres
+          property: password
+      - key: EVENTS_CONSUME_FROM_RABBITMQ
+        value: "true"
+      - key: RABBITMQ_HOST
+        sync: false
+      - key: RABBITMQ_PORT
+        sync: false
+      - key: RABBITMQ_USERNAME
+        sync: false
+      - key: RABBITMQ_PASSWORD
+        sync: false
+      - key: SPRING_RABBITMQ_HOST
+        sync: false
+      - key: SPRING_RABBITMQ_PORT
+        sync: false
+      - key: SPRING_RABBITMQ_USERNAME
+        sync: false
+      - key: SPRING_RABBITMQ_PASSWORD
+        sync: false

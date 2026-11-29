@@ -7,6 +7,7 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.smartportx.common.security.AccessTokenValidators;
 
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -43,16 +44,12 @@ public final class VesselTestTokens {
         return token(Set.of("TERMINAL_OP"), "terminal-op", UUID.randomUUID());
     }
 
-    public static String vesselPlanner() {
-        return token(Set.of("VESSEL_PLANNER"), "vessel-planner", UUID.randomUUID());
-    }
-
     public static String reader() {
         return token(Set.of(), "viewer-user", UUID.randomUUID());
     }
 
     public static String readerWithPermission() {
-        return tokenWithPermissions(Set.of(), List.of("vessel:read"), "viewer-user", UUID.randomUUID());
+        return tokenWithPermissions(Set.of(), List.of("vessels.read"), "viewer-user", UUID.randomUUID());
     }
 
     public static String token(Set<String> roles, String username, UUID subject) {
@@ -65,9 +62,11 @@ public final class VesselTestTokens {
             Instant now = Instant.now();
             JWTClaimsSet claims = new JWTClaimsSet.Builder()
                     .issuer(ISSUER)
+                    .audience(AccessTokenValidators.ACCESS_TOKEN_AUDIENCE)
                     .subject(subject.toString())
                     .issueTime(Date.from(now))
                     .expirationTime(Date.from(now.plus(Duration.ofMinutes(15))))
+                    .claim("type", AccessTokenValidators.ACCESS_TOKEN_TYPE)
                     .claim("roles", roles.stream().toList())
                     .claim("permissions", permissions)
                     .claim("username", username)

@@ -37,6 +37,7 @@ class GatewayEdgeContractTest {
         String upstream = "http://127.0.0.1:" + stub.port();
         registry.add("GATEWAY_URI_SMARTPORTX_CONTAINER", () -> upstream);
         registry.add("GATEWAY_URI_SMARTPORTX_IDENTITY", () -> upstream);
+        registry.add("smartportx.monitoring.allowed-networks", () -> "203.0.113.0/32");
     }
 
     @BeforeAll
@@ -113,6 +114,55 @@ class GatewayEdgeContractTest {
     }
 
     @Test
+    void jwtForAnotherAudienceIsRejected() {
+        tokenRequest(GatewayTestTokens.wrongAudience(), "/api/v1/containers/CTN-000134")
+                .expectStatus().isEqualTo(401)
+                .expectBody().jsonPath("$.code").isEqualTo("unauthorized");
+    }
+
+    @Test
+    void jwtWithUnexpectedTokenTypeIsRejected() {
+        tokenRequest(GatewayTestTokens.wrongType(), "/api/v1/containers/CTN-000135")
+                .expectStatus().isEqualTo(401)
+                .expectBody().jsonPath("$.code").isEqualTo("unauthorized");
+    }
+
+    @Test
+    void jwtWithoutAccessTokenTypeIsRejected() {
+        tokenRequest(GatewayTestTokens.missingType(), "/api/v1/containers/CTN-000136")
+                .expectStatus().isEqualTo(401)
+                .expectBody().jsonPath("$.code").isEqualTo("unauthorized");
+    }
+
+    @Test
+    void jwtFromUnexpectedIssuerIsRejected() {
+        tokenRequest(GatewayTestTokens.wrongIssuer(), "/api/v1/containers/CTN-000137")
+                .expectStatus().isEqualTo(401)
+                .expectBody().jsonPath("$.code").isEqualTo("unauthorized");
+    }
+
+    @Test
+    void expiredJwtIsRejected() {
+        tokenRequest(GatewayTestTokens.expired(), "/api/v1/containers/CTN-000138")
+                .expectStatus().isEqualTo(401)
+                .expectBody().jsonPath("$.code").isEqualTo("unauthorized");
+    }
+
+    @Test
+    void tamperedSignatureIsRejected() {
+        tokenRequest(GatewayTestTokens.tampered(), "/api/v1/containers/CTN-000139")
+                .expectStatus().isEqualTo(401)
+                .expectBody().jsonPath("$.code").isEqualTo("unauthorized");
+    }
+
+    @Test
+    void hs256AlgorithmConfusionIsRejected() {
+        tokenRequest(GatewayTestTokens.hs256(), "/api/v1/containers/CTN-000140")
+                .expectStatus().isEqualTo(401)
+                .expectBody().jsonPath("$.code").isEqualTo("unauthorized");
+    }
+
+    @Test
     void rolelessJwtIsDeniedOnRoleRestrictedRoute() {
         tokenRequest(GatewayTestTokens.roleless(), "/api/v1/containers/CTN-000133")
                 .expectStatus().isEqualTo(403)
@@ -164,6 +214,29 @@ class GatewayEdgeContractTest {
         tokenRequest(GatewayTestTokens.terminalOp(), "/api/v1/containers/CTN-000131")
                 .expectStatus().isOk()
                 .expectBody().jsonPath("$.xUserRole").isEqualTo("TERMINAL_OP");
+    }
+
+    @Test
+    void unconfiguredApiPathFailsClosed() {
+        tokenRequest(GatewayTestTokens.admin(), "/api/v1/auth/undeclared")
+                .expectStatus().isEqualTo(403)
+                .expectBody().jsonPath("$.code").isEqualTo("forbidden");
+    }
+
+    @Test
+    void actuatorMetricsIsDeniedFromUntrustedNetwork() {
+        client().get().uri("/actuator/metrics")
+                .exchange()
+                .expectStatus().isEqualTo(403)
+                .expectBody().jsonPath("$.code").isEqualTo("forbidden");
+    }
+
+    @Test
+    void actuatorPrometheusIsDeniedFromUntrustedNetwork() {
+        client().get().uri("/actuator/prometheus")
+                .exchange()
+                .expectStatus().isEqualTo(403)
+                .expectBody().jsonPath("$.code").isEqualTo("forbidden");
     }
 
     @Test

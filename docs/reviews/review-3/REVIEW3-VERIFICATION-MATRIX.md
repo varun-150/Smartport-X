@@ -15,7 +15,7 @@
 | 2 | New Feature Development and Integration | **PASS** | Vessel registration, container movement history, and admin quota adjustment are present in frontend routes, backend controllers, and tests | Positive live create/mutate intentionally avoided; verification is source + automated-test based. |
 | 3 | Code Quality, Testing and Validation | **PARTIAL** | Backend `mvn -B clean verify` exit 0, 11/11 modules, 396 tests; frontend lint/test/build exit 0 with 99 tests | Current browser E2E and CRUD probe re-runs **FAIL** because the local stack's Eureka registry has only 5/8 applications. Historical PASS evidence is preserved. |
 | 4 | Cloud Deployment and Infrastructure | **PARTIAL** | Local Compose verified; Render preparation files reconciled from `master` | Cloud deployment, ingress/TLS, secret manager, production profile smoke test, and deployed URL are `NOT VERIFIED`. |
-| 5 | Technical Demonstration, GitHub and Individual Viva | **PARTIAL** | Demo guide, viva guide, GitHub audit, CI evidence, and close-out reports present | Working tree is uncommitted; `main` and `master` remain divergent; no commit, push, merge, or deploy was authorized. |
+| 5 | Technical Demonstration, GitHub and Individual Viva | **PARTIAL** | Demo guide, viva guide, GitHub audit, CI evidence, close-out reports, and pushed `main` commit present | The reconciled workflow's GitHub run failed; backend, SCA, and secret-scan jobs passed, while Docker validation and dashboard E2E failed. `master` remains untouched. |
 
 ---
 
@@ -56,10 +56,13 @@
 | V-17 | Worktree secret scan | Gitleaks `--no-git` over full working tree | 2026-11-29 | Exit 1; 18 findings confined to ignored `.env`, `.tmp/` snapshot, and `target/` outputs | PARTIAL | `%TEMP%\opencode\review3-integration\gitleaks-worktree.json` |
 | V-18 | GitHub default-branch CI | GitHub Actions API for `master` run `46209133613` at `ca1ec5b` | Created `2026-11-29T01:00:42Z`, updated `01:08:49Z` | `success`; 4/4 jobs successful | PASS | GitHub Actions API |
 | V-19 | GitHub `main` CI | GitHub Actions API for `main` run `46110348378` at `234e189` | Created `2026-11-28T05:03:30Z` | `failure` | FAIL | GitHub Actions API |
-| V-20 | Reconciled local CI workflow on GitHub | Not pushed; no commit or push authorized | 2026-11-29 | No run exists for reconciled workflow | NOT VERIFIED | Local `.github/workflows/ci.yml`; actionlint evidence V-14 |
+| V-20 | Reconciled CI workflow on GitHub | GitHub Actions page for branch `main` after push | 2026-11-29 | Run `46221048118` (`CI #122`) failed in 2m 31s; backend, SCA, and Gitleaks jobs succeeded; Docker validation and dashboard E2E failed | FAIL | GitHub Actions run/job pages; local `.github/workflows/ci.yml`; actionlint evidence V-14 |
 | V-21 | Cloud deployment | No authorized target, environment, secret manager, ingress/TLS, pipeline, or smoke test | 2026-11-29 | Not performed | NOT VERIFIED | `REVIEW3-CLOUD-DEPLOYMENT-GUIDE.md` |
-| V-22 | Git cleanliness / pushed state | `git status --porcelain` and `--untracked-files=all`, remote comparison | 2026-11-29 | 147 default entries (89 modified, 2 deleted, 56 untracked entries); 171 entries with all untracked files listed; branch `main`; HEAD `234e189`; no commit/push/merge | FAIL | `REVIEW3-REPOSITORY-CLOSEOUT-REPORT.md` |
-| V-23 | Diff whitespace check | `git -c core.safecrlf=false diff --check` | 2026-11-29 | Exit 0 after removing one trailing-whitespace line in `scripts/rabbit-topology.sh` | PASS | Session command output |
+| V-22 | Git cleanliness / pushed state | `git status --porcelain --untracked-files=all`, `git rev-parse`, `git ls-remote` | 2026-11-29 | 0 working-tree entries; local `main` and `origin/main` both `55d9b0f`; `origin/master` unchanged at `ca1ec5b` | PASS | Session command output |
+| V-23 | Diff whitespace check | `git -c core.safecrlf=false diff --check` | 2026-11-29 | Exit 0 after removing one trailing-whitespace line in `scripts/rabbit-topology.sh`; committed diff check also exit 0 | PASS | Session command output |
+| V-24 | Reviewed commit | `git commit -m "chore: finalize Review-3 integration and verification evidence"` | `2026-11-29 09:04:38 +0530` | Exit 0; `55d9b0f0f5f30568e3a0db0d700c0cbb81fc6ad5`; 171 files changed, 11510 insertions, 1099 deletions | PASS | Session command output; `git log -1` |
+| V-25 | Fast-forward push | `git push origin main` | 2026-11-29 | Exit 0; `234e189..55d9b0f  main -> main`; no force flag | PASS | Session command output; `git ls-remote origin refs/heads/main` |
+| V-26 | Branch preservation | `git ls-remote origin refs/heads/main refs/heads/master` | 2026-11-29 | `main` at `55d9b0f`; `master` still at `ca1ec5b`; no branch deletion, merge, or rewrite | PASS | Session command output |
 
 ---
 
@@ -87,12 +90,20 @@
 
 ---
 
+## 5A. Pushed CI run failure detail
+
+**FACT:** GitHub Actions run `46221048118` (`CI #122`) for commit `55d9b0f` on `main` finished with status `Failure` in `2m 31s`. The run page reported three errors: two in `Docker Compose config & image builds` (steps 3 and 9) and one in `Dashboard lint, build & E2E tests` (step 9). `Backend build & tests`, `Backend SCA (OWASP Dependency-Check)`, and `Secret scan (Gitleaks)` succeeded. Artifacts `backend-test-reports` and `gitleaks-results.sarif` were produced. Full log text requires GitHub sign-in and was not retrieved.
+
+**INFERENCE:** In the reconciled workflow, Docker job step 3 is `Validate Compose configuration` and step 9 is `Stop test stack`. The local `docker-compose.yml` contains 48 `${VAR:?}` guards, while the Docker validation job does not create the throwaway CI `.env` that the dashboard job creates; this plausibly explains both Docker errors. Dashboard job step 9 is `Start backend services (Docker Compose)`; its exact failure cause is unavailable without authenticated logs, and the documented Eureka 5/8 residual remains a plausible contributor. No CI fix was applied in this close-out.
+
+---
+
 ## 6. Summary
 
-- **PASS:** feature source checks, backend clean verify, dashboard lint/test/build, Compose config, local HTTP health, RabbitMQ topology, workflow lint, tracked-file secret scan, current default-branch CI.
-- **FAIL:** current browser E2E, current CRUD/API probe, Eureka registry completeness, historical `main` CI run, Git cleanliness/pushed state.
+- **PASS:** feature source checks, backend clean verify, dashboard lint/test/build, Compose config, local HTTP health, RabbitMQ topology, workflow lint, current-source secret scan, current default-branch CI, reviewed commit/fast-forward push, clean working tree, branch preservation.
+- **FAIL:** current browser E2E, current CRUD/API probe, Eureka registry completeness, historical `main` CI run, and pushed reconciled CI run `46221048118`.
 - **PARTIAL:** full-history/worktree secret scans, rubric criteria 1, 3, 4, 5.
-- **NOT VERIFIED:** cloud deployment and the uncommitted reconciled CI workflow on GitHub.
+- **NOT VERIFIED:** cloud deployment.
 
 ---
 

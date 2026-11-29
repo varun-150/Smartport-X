@@ -3,7 +3,7 @@
 **Date:** 2026-11-29  
 **Scope:** Changes made during Review-3 final repository integration and close-out.  
 **Preservation rule:** Historical evidence and prior reports were not rewritten. Reconciliation notes were added where new facts required clarification.  
-**Git rule:** All changes remain uncommitted on branch `main` at HEAD `234e189985fd859bce14a0feadecfa6682139064`. No commit, push, merge, force-push, history rewrite, reset, clean, volume removal, or deployment was performed.
+**Git rule:** The reviewed integration change set was committed on branch `main` as `55d9b0f0f5f30568e3a0db0d700c0cbb81fc6ad5` and pushed by fast-forward after explicit approval. No merge, force-push, history rewrite, reset, clean, branch deletion, volume removal, or deployment was performed. Baseline HEAD was `234e189985fd859bce14a0feadecfa6682139064`.
 
 ---
 
@@ -50,7 +50,7 @@ All eight existing Review-3 documents were relocated under `docs/reviews/review-
 | `origin/master` | Backend service container with secret-or-fallback password; per-service database initialization; Java 25; dashboard E2E via Playwright; `docker-validation` job with Compose build, health checks, Eureka registration check, RabbitMQ topology/DLQ checks; Gitleaks with `fetch-depth: 0`. |
 | Close-out fix | Replaced unused `for attempt in {1..N}` variables with `for _ in {1..N}` after `actionlint` reported SC2034. Final `actionlint` exit code 0. |
 
-**NOT VERIFIED:** The reconciled workflow itself has not run on GitHub because it is uncommitted. The latest GitHub run validates `master` at `ca1ec5b`, not the local reconciled file.
+**FAIL:** The reconciled workflow was pushed in commit `55d9b0f`. Its GitHub run `46221048118` (`CI #122`) failed in Docker validation and dashboard E2E; backend, SCA, and Gitleaks passed. The previously verified successful run validates `master` at `ca1ec5b`. No CI fix was applied in this close-out.
 
 ---
 
@@ -114,26 +114,38 @@ No behavior was fabricated: the merged implementation retains explicit connectio
 
 ---
 
-## 9. Preserved working-tree state
+## 9. Preserved working-tree state before commit
 
-Two tracked generated Playwright artifacts remain deleted in the working tree:
+Two tracked generated Playwright artifacts were deleted in the reviewed working tree and were included as deletions in the integration commit:
 
 - `smartportx-dashboard/test-results/login-Public-login-smoke-r-65dcf-n-in-form-without-a-backend/error-context.md`
 - `smartportx-dashboard/test-results/login-Public-login-smoke-s-255dc-lidation-on-an-empty-submit/error-context.md`
 
-These are test-run outputs, not source. They were preserved as deletions rather than restored, overwritten, or treated as new changes. Default `git status --porcelain` reports 147 entries (89 modified, 2 deleted, 56 untracked directory/file entries); with `--untracked-files=all`, 171 entries are visible (89 modified, 2 deleted, 80 untracked files).
+These are test-run outputs, not source. They were preserved as pre-existing deletions rather than restored, overwritten, or treated as new changes. Before staging, default `git status --porcelain` reported 147 entries (89 modified, 2 deleted, 56 untracked directory/file entries); with `--untracked-files=all`, 171 entries were visible (89 modified, 2 deleted, 80 untracked files). After commit and push, the working tree has 0 entries.
 
 ---
 
 ## 10. Explicitly not done
 
-- No `git commit`, `git push`, `git merge`, `git reset`, `git clean`, force-push, or branch deletion.
+- No `git merge`, `git reset`, `git clean`, force-push, history rewrite, or branch deletion.
 - No production or cloud deployment.
 - No volume removal, data deletion, or destructive database operation.
 - No SmartPortX/HarborFlow rename, merge, or artifact crossover.
 - No rewriting of historical review evidence.
 - No claim of positive live vessel registration or positive live quota mutation.
 - No claim of MQTT protocol proof, 80%+ coverage, or deployed URL.
+
+---
+
+## 11. Post-approval Git actions
+
+| Action | Exact result |
+|---|---|
+| `git fetch origin` | Exit 0; local HEAD unchanged at `234e189`; `origin/main` unchanged at `234e189` before commit. |
+| `git add -A` | Exit 0; staged the reviewed non-ignored change set; staged secret/key file count 0; staged `diff --check` exit 0. |
+| `git commit -m "chore: finalize Review-3 integration and verification evidence"` | Exit 0; commit `55d9b0f0f5f30568e3a0db0d700c0cbb81fc6ad5`; 171 files changed, 11510 insertions, 1099 deletions. |
+| `git push origin main` | Exit 0; `234e189..55d9b0f  main -> main`; fast-forward only; no force flag. |
+| Verification after push | Local `main` and `origin/main` both `55d9b0f`; `origin/master` still `ca1ec5b`; `git status --porcelain --untracked-files=all` 0 entries. |
 
 ---
 

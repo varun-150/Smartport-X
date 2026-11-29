@@ -2,7 +2,8 @@
 
 **Date:** 2026-11-29  
 **Repository:** `D:\D Storage\Smartport-X`  
-**Branch:** `main` at `234e189985fd859bce14a0feadecfa6682139064`  
+**Branch:** `main` at `55d9b0f0f5f30568e3a0db0d700c0cbb81fc6ad5` (pushed)
+**Baseline HEAD before integration commit:** `234e189985fd859bce14a0feadecfa6682139064`
 **GitHub default branch:** `master` at `ca1ec5beaa2d7177b3c5cb94b22e9686ccd56a4b`  
 **Remote:** `https://github.com/varun-150/Smartport-X`  
 **Status vocabulary:** `PASS`, `FAIL`, `PARTIAL`, `NOT VERIFIED` only.
@@ -11,14 +12,15 @@
 
 ## 1. Executive conclusion
 
-**Overall close-out status: PARTIAL — repository integration is complete locally, but GitHub does not yet reflect it and two runtime checks fail.**
+**Overall close-out status: PARTIAL — repository integration is committed and pushed to `origin/main`, but two runtime checks fail and cloud deployment is not verified.**
 
 - The Review-3 documentation set is integrated under `docs/reviews/review-3/` with a navigation index and four new close-out reports.
 - All three Review-3 features are verified at source level and covered by automated tests.
 - Current backend clean verification, dashboard lint/unit tests/build, Compose validation, HTTP health checks, RabbitMQ topology, workflow lint, and tracked-file secret scan are `PASS`.
 - Current browser E2E and CRUD/API revalidations are `FAIL` because the local Eureka registry contains only 5 of 8 expected applications, leaving `identity` unavailable through the gateway.
+- The pushed CI run `46221048118` is `FAIL`; backend, SCA, and secret-scan jobs passed, but Docker validation and dashboard E2E failed.
 - Cloud deployment remains `NOT VERIFIED`; Render files are deployment preparation only.
-- All changes remain uncommitted on `main`. No commit, push, merge, force-push, reset, clean, deployment, volume removal, or secret rotation was performed.
+- The reviewed change set was committed as `55d9b0f` and pushed to `origin/main` by fast-forward. No merge, force-push, history rewrite, reset, clean, branch deletion, deployment, volume removal, or secret rotation was performed.
 
 ---
 
@@ -30,7 +32,7 @@
 | 2 | New Feature Development and Integration | **PASS** | Vessel registration, container movement history, and admin quota adjustment are integrated in frontend routes, backend controllers, tests, and documentation. |
 | 3 | Code Quality, Testing and Validation | **PARTIAL** | Backend and frontend current checks pass, but current E2E and API probes fail for the documented Eureka runtime residual. Historical `35 passed` E2E evidence is preserved, not rewritten. |
 | 4 | Cloud Deployment and Infrastructure | **PARTIAL** | Local Compose stack verified; cloud deployment, ingress/TLS, secret manager, production smoke test, and deployed URL are `NOT VERIFIED`. |
-| 5 | Technical Demonstration, GitHub and Individual Viva | **PARTIAL** | Demo/viva/GitHub documents are ready and CI evidence exists, but the tree is uncommitted, branches remain divergent, and no push/deploy was authorized. |
+| 5 | Technical Demonstration, GitHub and Individual Viva | **PARTIAL** | Demo/viva/GitHub documents are ready, the reviewed change set is pushed to `main`, and CI evidence exists; the resulting workflow failed in Docker validation and dashboard E2E, so CI is not green. |
 
 The original audit's criterion 3 was `PASS` for its historical evidence window. This close-out downgrades it to `PARTIAL` solely because new current revalidation failed; the earlier PASS remains valid for the earlier stack and is retained in `REVIEW3-VERIFICATION-MATRIX.md §4`.
 
@@ -42,20 +44,21 @@ The original audit's criterion 3 was `PASS` for its historical evidence window. 
 |---|---|
 | Working directory | `D:\D Storage\Smartport-X` |
 | Branch | `main` |
-| HEAD | `234e189985fd859bce14a0feadecfa6682139064` |
+| Final HEAD / `origin/main` | `55d9b0f0f5f30568e3a0db0d700c0cbb81fc6ad5` |
+| Baseline HEAD before integration commit | `234e189985fd859bce14a0feadecfa6682139064` |
 | Origin | `https://github.com/varun-150/Smartport-X` |
 | GitHub default branch | `master` |
-| `main` vs `origin/master` | `1 145` (local `main` has 1 unique commit; `origin/master` has 145) |
-| `origin/master` | `ca1ec5beaa2d7177b3c5cb94b22e9686ccd56a4b` |
-| `git status --porcelain` entries | 147: 89 modified, 2 deleted generated test artifacts, 56 untracked directory/file entries |
-| `git status --porcelain --untracked-files=all` entries | 171: 89 modified, 2 deleted generated test artifacts, 80 untracked files |
-| Staged changes | 0 |
-| Tracked diff | 91 files changed, 2368 insertions, 1099 deletions |
+| `origin/main` vs `origin/master` | `2 145` (branch histories remain divergent; no merge was performed) |
+| `origin/master` | `ca1ec5beaa2d7177b3c5cb94b22e9686ccd56a4b` (unchanged) |
+| `git status --porcelain --untracked-files=all` after push | 0 |
+| Staged changes after commit | 0 |
+| Integration commit | `55d9b0f0f5f30568e3a0db0d700c0cbb81fc6ad5`; 171 files changed, 11510 insertions, 1099 deletions |
+| Push result | `234e189..55d9b0f  main -> main`; exit 0; no force flag |
 | Tags | No local or remote tags at baseline |
 
-**FACT:** The two deleted tracked files are generated Playwright `error-context.md` artifacts under `smartportx-dashboard/test-results/`. They were preserved as deletions rather than restored or overwritten because the close-out rule is to preserve existing working-tree state.
+**FACT:** The commit includes the two pre-existing deletions of generated Playwright `error-context.md` artifacts under `smartportx-dashboard/test-results/`. They were part of the reviewed working-tree change set and were not restored, overwritten, or separately recreated.
 
-**Git safety statement:** No destructive Git command was run. No commit, push, merge, force-push, history rewrite, reset, clean, branch deletion, or remote mutation was performed. `git fetch origin` was the only network Git operation and updated `origin/master` safely from `b6971fc` to `ca1ec5b`.
+**Git safety statement:** No destructive Git command was run. After explicit approval, the reviewed change set was committed and pushed by fast-forward. No merge, force-push, history rewrite, reset, clean, branch deletion, volume removal, or secret rotation was performed. `git fetch origin` safely updated `origin/master` from `b6971fc` to `ca1ec5b`; `git push origin main` was the only remote mutation.
 
 ---
 
@@ -88,13 +91,22 @@ See `REVIEW3-REPOSITORY-CHANGELOG.md` for the exact change register.
 | RabbitMQ topology | PASS | 6 exchanges; 78 queues; 50 retry/DLQ; 28 primary |
 | Eureka registry | FAIL | 5 application blocks/instances, not 8; `eureka-runtime-diagnosis.txt` |
 | Workflow lint | PASS | `actionlint-final.log` exit 0 |
-| Secret scanning | PASS for tracked files; PARTIAL overall | 632 tracked files, 0 findings; historical/worktree findings in ignored or historical locations |
+| Secret scanning | PASS for current source; PARTIAL overall | 712 non-ignored files, 0 findings; historical/worktree findings in ignored or historical locations |
 | GitHub default-branch CI | PASS | Run `46209133613` at `ca1ec5b`; 4/4 jobs success |
-| GitHub `main` CI | FAIL | Run `46110348378` at `234e189`; conclusion `failure` |
-| Reconciled local CI on GitHub | NOT VERIFIED | Not pushed |
+| GitHub `main` CI (historical) | FAIL | Run `46110348378` at `234e189`; conclusion `failure` |
+| Reconciled CI workflow on GitHub | FAIL | Pushed in `55d9b0f`; run `46221048118` (`CI #122`) failed in Docker validation and dashboard E2E; backend/SCA/Gitleaks passed |
+| Commit/push/clean tree | PASS | Commit `55d9b0f`; fast-forward push exit 0; 0 working-tree entries |
 | Cloud deployment | NOT VERIFIED | No authorized target or smoke evidence |
 
 Full commands, exit codes, times, and log paths are in `REVIEW3-VERIFICATION-MATRIX.md`.
+
+---
+
+## 5A. Pushed CI failure
+
+**FACT:** Run `46221048118` (`CI #122`) for commit `55d9b0f` on `main` failed in `2m 31s`. Backend tests, SCA, and Gitleaks succeeded; Docker validation and dashboard E2E failed. Three errors were reported, two in Docker validation and one in the dashboard job. Full logs require GitHub sign-in. See `REVIEW3-VERIFICATION-MATRIX.md §5A`.
+
+**INFERENCE:** Docker validation likely failed because the workflow does not create the CI `.env` required by the 48 `${VAR:?}` guards in `docker-compose.yml`, and the dashboard E2E start step may share the Eureka 5/8 residual. No CI fix was applied in this close-out; any workflow change requires separate review.
 
 ---
 
@@ -124,22 +136,27 @@ No CRITICAL or HIGH secret exposure was found in the current tracked change set.
 
 ---
 
-## 9. Approval boundary — required before GitHub can reflect this work
+## 9. Approval boundary and completed Git actions
 
-The following actions are deliberately **not performed** and require explicit user approval after exact diff review:
+After explicit user approval, the following actions were completed:
 
-1. Review and decide the disposition of the 147 working-tree entries, including the two generated `test-results/` deletions.
-2. Choose the target branch strategy for `main` and `master` without deleting or rewriting either branch.
-3. Commit the reviewed change set.
-4. Push to the chosen branch(es).
-5. Optionally open a pull request and run the reconciled workflow on GitHub.
-6. Separately authorize and verify a runtime fix for the Eureka 5/8 residual before claiming a current E2E/API `PASS`.
+1. The reviewed working-tree change set, including the two pre-existing generated `test-results/` deletions, was staged with `git add -A`.
+2. The change set was committed on `main` as `55d9b0f0f5f30568e3a0db0d700c0cbb81fc6ad5`.
+3. The commit was pushed by fast-forward with `git push origin main`; no force flag was used.
+4. `main` and `master` were both preserved; no merge, reset, clean, branch deletion, or history rewrite occurred.
+
+Still requiring separate authorization, if desired:
+
+1. A reviewed CI fix for run `46221048118` (at minimum, generate the throwaway CI `.env` before Docker validation; recheck the dashboard E2E failure with authenticated logs).
+2. A runtime fix for the Eureka 5/8 residual before claiming a current E2E/API `PASS`.
+3. A pull request or other cross-branch integration between `main` and `master`.
+4. Any cloud deployment, target environment, secret manager, ingress/TLS configuration, or deployed smoke test.
 
 ---
 
 ## 10. Final statement
 
-SmartPortX Review-3 close-out is **locally integrated and evidence-complete**, but **not GitHub-finalized** and **not cloud-deployed**. Criteria 2 is `PASS`; criteria 1, 3, 4, and 5 are `PARTIAL`; cloud deployment and the uncommitted workflow run on GitHub are `NOT VERIFIED`. No unsafe Git operation, deployment, data deletion, or secret disclosure occurred.
+SmartPortX Review-3 close-out is **locally integrated, committed, and pushed to `origin/main`**, but **CI is not green and cloud deployment is not verified**. Criteria 2 is `PASS`; criteria 1, 3, 4, and 5 are `PARTIAL`; cloud deployment is `NOT VERIFIED`. No unsafe Git operation, deployment, data deletion, or secret disclosure occurred.
 
 ---
 

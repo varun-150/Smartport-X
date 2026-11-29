@@ -46,7 +46,7 @@
 | No private-key block in scanned source | Credential-keyword scan and Gitleaks produced no private-key finding | PASS |
 | JWT secret handling | RS256/JWKS remains service-side; production keystore fail-closed behavior preserved from Review-2 | PASS (source-level) |
 | Service-side authorization | `ADMIN`/`TERMINAL_OP` checks present in vessel, gate, and container controllers; client-supplied `adjustedBy` omitted | PASS |
-| Secret scanning in CI | `security-scan` job runs Gitleaks on push/PR; latest default-branch run succeeded | PASS |
+| Secret scanning in CI | `security-scan` job runs Gitleaks on push/PR; latest default-branch run succeeded; the `main` run `46221048118` also completed this job successfully even though other jobs failed | PASS |
 | Current tracked change set | Gitleaks over 632 tracked files and 712 total non-ignored files: exit 0, 0 findings | PASS |
 | Workflow syntax and shell lint | `actionlint` exit 0 after replacing unused loop variables | PASS |
 

@@ -4,6 +4,8 @@
 **Purpose:** Navigation for the Review-3 implementation, verification, deployment boundary, demonstration, viva preparation, and repository close-out evidence.  
 **Evidence rule:** Historical results are preserved. Revalidated results are recorded separately with commands, dates, exit codes, and log paths.
 
+**Current Git state:** Review-3 close-out was committed as `55d9b0f` and pushed to `origin/main`; `origin/master` was not changed. Current E2E/API revalidations and pushed CI run `46221048118` remain `FAIL` for the documented residuals; cloud deployment remains `NOT VERIFIED`.
+
 ---
 
 ## Recommended reading order

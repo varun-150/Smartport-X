@@ -83,7 +83,7 @@ powershell -File scripts\run-review2-e2e.ps1
 powershell -File scripts\review2-crud-probe.ps1
 ```
 
-The GitHub Actions workflow runs backend verification, dashboard lint/unit tests/build and Playwright E2E, Compose validation and image builds, local service checks, dependency scanning, and secret scanning. A workflow definition alone is not proof of a passing run; check the Actions tab for the latest result. The latest reconciled workflow is still uncommitted, so the repository-level CI evidence currently refers to the GitHub default branch rather than this local change set.
+The GitHub Actions workflow runs backend verification, dashboard lint/unit tests/build and Playwright E2E, Compose validation and image builds, local service checks, dependency scanning, and secret scanning. A workflow definition alone is not proof of a passing run; check the Actions tab for the latest result. The reconciled workflow was pushed to `main` in commit `55d9b0f`; its resulting CI run `46221048118` failed in the Docker validation and dashboard E2E jobs, so CI is not yet green for this commit.
 
 ## Security notes
 
